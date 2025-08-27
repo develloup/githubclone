@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"os/exec"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -27,7 +28,39 @@ type BranchInfo struct {
 	CommitterEmail string    `json:"committeremail"`
 }
 
-func parseGitDate(dateStr string) (time.Time, error) {
+type SortBranchFunc func(slice []BranchInfo, a, b int) bool
+
+func SortBranchByName(slice []BranchInfo, a, b int) bool {
+	return slice[a].Name < slice[b].Name
+}
+
+func parseBranchLine(line string) (*BranchInfo, error) {
+	parts := strings.Fields(line)
+	if len(parts) < 5 {
+		return nil, fmt.Errorf("invalid line format")
+	}
+
+	branchName := strings.TrimPrefix(parts[0], "origin/")
+	if branchName == "origin" {
+		return nil, nil
+	}
+
+	commitTime, err := ParseGitDate(parts[2])
+	if err != nil {
+		return nil, err
+	}
+
+	info := &BranchInfo{
+		Name:           branchName,
+		CommitHash:     parts[1],
+		CommitDate:     commitTime,
+		CommitterName:  parts[3],
+		CommitterEmail: parts[4],
+	}
+	return info, nil
+}
+
+func ParseGitDate(dateStr string) (time.Time, error) {
 	// Format 1: RFC3339 → "2022-08-01T15:54:13+00:00"
 	if t, err := time.Parse(time.RFC3339, dateStr); err == nil {
 		return t, nil
@@ -42,7 +75,7 @@ func parseGitDate(dateStr string) (time.Time, error) {
 	return time.Parse(gitFormat, dateStr)
 }
 
-func getDefaultBranch(repoURL string) (string, string, error) {
+func GetDefaultBranch(repoURL string) (string, string, error) {
 	cmd := exec.Command("git", "ls-remote", "--symref", repoURL, "HEAD")
 	output, err := cmd.Output()
 	if err != nil {
@@ -76,7 +109,69 @@ func getDefaultBranch(repoURL string) (string, string, error) {
 	return branchName, commitHash, nil
 }
 
-func getSortedBranches(defaultBranch *BranchInfo, repoPath string, oauthuser string, oauthemail string, islog bool) ([]BranchInfo, []BranchInfo, error) {
+func GetBranches(repoPath string) ([]BranchInfo, error) {
+	cmd := exec.Command("git", "-C", repoPath,
+		"for-each-ref", "refs/remotes/origin/",
+		"--format=%(refname:short) %(objectname) %(committerdate:format:%Y-%m-%dT%H:%M:%S%z) %(committername) %(committeremail)")
+	output, err := cmd.Output()
+	if err != nil {
+		return []BranchInfo{}, fmt.Errorf("git command failed: %w", err)
+	}
+
+	scanner := bufio.NewScanner(strings.NewReader(string(output)))
+	var branches []BranchInfo
+
+	for scanner.Scan() {
+		line := scanner.Text()
+		info, err := parseBranchLine(line)
+		if err != nil || info == nil {
+			continue
+		}
+		branches = append(branches, *info)
+	}
+	return branches, nil
+}
+
+func GetSortedBranchesByPathLength(repoPath string, f SortBranchFunc) [][]BranchInfo {
+	branches, _ := GetBranches(repoPath)
+	var grouped [][]BranchInfo
+	// Group into slices based on the number of contained slashes
+	for _, b := range branches {
+		slashes := strings.Count(b.Name, "/")
+		for len(grouped) <= slashes {
+			grouped = append(grouped, []BranchInfo{})
+		}
+		grouped[slashes] = append(grouped[slashes], b)
+	}
+	// Sort the slices
+	for i := range grouped {
+		sort.Slice(grouped[i], func(a, b int) bool { return f(grouped[i], a, b) })
+	}
+	return grouped
+}
+
+func GetSortedBranches(slice []BranchInfo, f SortBranchFunc) {
+	sort.Slice(slice, func(a, b int) bool { return f(slice, a, b) })
+}
+
+func FindLongestBranch(groups [][]BranchInfo, name string) (*BranchInfo, string) {
+	parts := strings.Split(name, "/")
+	limit := min(len(parts), len(groups))
+	for i := limit; i >= 1; i-- {
+		candidate := strings.Join(parts[:i], "/")
+		group := groups[i-1]
+		index := sort.Search(len(group), func(j int) bool {
+			return group[j].Name >= name
+		})
+		if index < len(group) && group[index].Name == candidate {
+			path := strings.Join(parts[i:], "/")
+			return &group[index], path
+		}
+	}
+	return nil, ""
+}
+
+func getSortedBranchesByCommitterDate(defaultBranch *BranchInfo, repoPath string, oauthuser string, oauthemail string, islog bool) ([]BranchInfo, []BranchInfo, error) {
 	cmd := exec.Command("git", "-C", repoPath,
 		"for-each-ref", "refs/remotes/origin/",
 		"--sort=-committerdate",
@@ -104,7 +199,7 @@ func getSortedBranches(defaultBranch *BranchInfo, repoPath string, oauthuser str
 			continue
 		}
 		branchName = strings.TrimPrefix(branchName, "origin/")
-		commitTime, err := parseGitDate(parts[2])
+		commitTime, err := ParseGitDate(parts[2])
 		if err != nil {
 			if islog {
 				log.Printf("error: %v", err)
@@ -252,7 +347,7 @@ func GetOAuthRepositoryBranches(c *gin.Context) {
 
 	// StatusReady
 	err = gitcache.AccessRepo(repoURL, func(repoPath string) error {
-		defaultBranch, _, err := getDefaultBranch(repoURL)
+		defaultBranch, _, err := GetDefaultBranch(repoURL)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return err
@@ -260,7 +355,7 @@ func GetOAuthRepositoryBranches(c *gin.Context) {
 		defBranchInfo := BranchInfo{
 			Name: defaultBranch,
 		}
-		branches, yourbranches, err := getSortedBranches(&defBranchInfo, repoPath, oauthuser, oauthemail, islog)
+		branches, yourbranches, err := getSortedBranchesByCommitterDate(&defBranchInfo, repoPath, oauthuser, oauthemail, islog)
 		// if islog {
 		// 	log.Printf("branches: %v", branches)
 		// }

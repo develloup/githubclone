@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuCheckboxItem } from "@/components/ui/dropdown-menu";
 import { EllipsisIcon } from "@/components/Icons";
+import { useRepositoryViewLogic } from "@/hooks/repositoryData/useRepositoryViewLogic";
+import { useParams, usePathname } from "next/navigation";
 
 type TreeNode = {
     name: string;
@@ -18,6 +20,18 @@ const mockTree: TreeNode[] = [
 ];
 
 export default function DirectoryPage() {
+    const { provider, username, reponame } = useParams() as {
+        provider: string;
+        username: string;
+        reponame: string;
+    };
+
+    const currentPath = usePathname();
+    const params = useParams();
+
+    const slug = params.slug;
+    const expression = Array.isArray(slug) ? slug.join('/') : slug ?? ''
+
     const [sidebarOpen, setSidebarOpen] = useState(true);
     const [expanded, setExpanded] = useState<{ [key: string]: boolean }>({});
     const [centered, setCentered] = useState(false);
@@ -39,9 +53,35 @@ export default function DirectoryPage() {
     const handleDrop = (e: React.DragEvent) => {
         e.preventDefault();
         const files = e.dataTransfer.files;
-        console.log("📦 Dropped files:", files);
-        // Hier könntest du z. B. eine Upload-Logik starten
+        console.log("Dropped files:", files);
+        // Upload logic can be placed here.
     };
+
+    console.log("slug       = ", slug);
+    console.log("currentpath= ", currentPath);
+    console.log("params     = ", params);
+    console.log("expression = ", expression);
+
+    const {
+        repository,
+        initialEntries,
+        branch,
+        loadingRepo,
+        errorRepo,
+        parentOwner,
+        parentRepo,
+        parentBranch,
+        submodules,
+        contributors,
+        forkContent,
+        branchCommits,
+    } = useRepositoryViewLogic({
+        provider,
+        username,
+        reponame,
+        expression
+    });
+
 
     return (
         <div className="flex w-full h-screen">

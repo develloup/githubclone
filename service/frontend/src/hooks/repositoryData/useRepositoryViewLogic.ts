@@ -12,31 +12,37 @@ type RepositoryLogicConfig = {
     provider: string;
     username: string;
     reponame: string;
-    branch?: string;
-    path?: string;
+    expression?: string;
 };
 
 export function useRepositoryViewLogic({
     provider,
     username,
     reponame,
-    branch: inputBranch,
-    path = "",
+    expression = undefined
 }: RepositoryLogicConfig) {
     const { data: repository, isLoading: loadingRepo, error: errorRepo } =
         useRepository(provider, username, reponame);
 
-    const branch =
-        inputBranch ?? repository?.data?.repository?.defaultBranchRef?.name;
+    console.log("useRepositoryViewLogic");
+    // console.log("repository = ", repository);
+    // console.log("isloading  = ", loadingRepo);
+    // console.log("errorRepo  = ", errorRepo);
+
+    const commitpath =
+        expression ?? repository?.data?.repository?.defaultBranchRef?.name;
+    console.log("expression = ", expression);
+    console.log("commitpath = ", commitpath);
+    console.log("defbranch  = ", repository?.data?.repository?.defaultBranchRef?.name);
 
     const { data: repositoryContent, isLoading: loadingContent } =
-        useRepositoryContents(provider, username, reponame, branch, path);
+        useRepositoryContents(provider, username, reponame, commitpath);
 
     const { data: contributors, isLoading: loadingContributors } =
-        useContributors(provider, username, reponame, !!branch);
+        useContributors(provider, username, reponame, !!commitpath);
 
     const { data: branchCommits, isLoading: loadingCommits } =
-        useBranchCommits(provider, username, reponame, branch);
+        useBranchCommits(provider, username, reponame, commitpath, !!commitpath);
 
     const hasGitmodules = repositoryContent?.data?.repository?.object?.entries?.some(
         (e) => e.name === ".gitmodules"
@@ -46,7 +52,7 @@ export function useRepositoryViewLogic({
         provider,
         username,
         reponame,
-        branch,
+        commitpath,
         hasGitmodules
     );
 
@@ -66,7 +72,7 @@ export function useRepositoryViewLogic({
         parentBranch,
         username,
         reponame,
-        branch ?? "",
+        commitpath ?? "",
         hasFork
     );
 
@@ -93,10 +99,17 @@ export function useRepositoryViewLogic({
         provider,
         username,
         reponame,
-        branch!,
+        commitpath!,
         initialEntries,
         40
     );
+
+    const path = repositoryContent?.data?.repository?.path;
+    const branch = repositoryContent?.data?.repository?.commit;
+
+    console.log("content = ", repositoryContent)
+    console.log("path    =", path)
+    console.log("branch  = ", branch)
 
     return {
         initialEntries,

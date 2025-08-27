@@ -4,7 +4,6 @@ import (
 	"crypto/sha1"
 	"encoding/hex"
 	"fmt"
-	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -29,7 +28,7 @@ var (
 // --- Status Management ---
 
 func setStatus(repoID string, status RepoStatus) {
-	log.Printf("setStatus: %s, %v", repoID, status)
+	// log.Printf("setStatus: %s, %v", repoID, status)
 	repoStatus.Store(repoID, status)
 }
 
@@ -66,11 +65,11 @@ func releaseRepoLock(repoID string) {
 // --- Repo Trigger ---
 
 func TriggerClone(repoURL string) {
-	log.Printf("TriggerClone: %s", repoURL)
+	// log.Printf("TriggerClone: %s", repoURL)
 	repoID := SanitizeRepoID(repoURL)
 	current := GetStatus(repoURL)
 	if current == StatusCloning {
-		log.Printf("Already cloning: %s", repoURL)
+		// log.Printf("Already cloning: %s", repoURL)
 		return
 	}
 
@@ -86,13 +85,13 @@ func TriggerClone(repoURL string) {
 
 		err := ensureBareRepo(repoURL, getGitCacheDir())
 		if err != nil {
-			log.Printf("Clone failed for %s: %v", repoURL, err)
+			// log.Printf("Clone failed for %s: %v", repoURL, err)
 			setStatus(repoID, StatusError)
 			return
 		}
 
 		setStatus(repoID, StatusReady)
-		log.Printf("Clone complete for %s", repoURL)
+		// log.Printf("Clone complete for %s", repoURL)
 	}()
 }
 

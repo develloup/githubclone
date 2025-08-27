@@ -18,7 +18,8 @@ export function useBranchCommits(
   provider: string,
   owner: string,
   name: string,
-  expression?: string
+  expression?: string,
+  enabled: boolean = true
 ) {
   return useQuery({
     queryKey: ["branchcommits", provider, owner, name, expression],
@@ -44,7 +45,7 @@ export function useBranchCommits(
 
       return branchData;
     },
-    enabled: !!expression,
+    enabled,
     staleTime: 1000 * 60 * 10,
     retry: 1,
   });

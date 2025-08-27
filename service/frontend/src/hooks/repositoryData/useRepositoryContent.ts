@@ -19,40 +19,56 @@ export function useRepositoryContents(
   provider: string,
   username: string,
   reponame: string,
-  expression: string | undefined,
-  path = ""
+  expression: string | undefined
 ) {
   return useQuery({
     queryKey: ["repositorycontents", provider, username, reponame, expression],
     queryFn: async () => {
-      const res = await fetchWithAuth(
-        `/api/oauth/repositorycontents?provider=${provider}&owner=${encodeURIComponent(
-          username
-        )}&name=${encodeURIComponent(
-          reponame
-        )}&expression=${encodeURIComponent(expression!)}`,
-        {
-          credentials: "include",
+      const maxAttempts = 10;
+      const baseDelay = 250;
+
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        const res = await fetchWithAuth(
+          `/api/oauth/repositorycontents?provider=${provider}&owner=${encodeURIComponent(
+            username
+          )}&name=${encodeURIComponent(
+            reponame
+          )}&expression=${encodeURIComponent(expression!)}`,
+          {
+            credentials: "include",
+          }
+        );
+
+        const raw = await res.text();
+
+        console.log(`Attempt ${attempt}: Status ${res.status}, Delay ${Math.min(baseDelay + attempt * 75, 1000)}ms`);
+
+        if (res.status == 200) {
+          const parsed: ProviderRepositoryContentMap = JSON.parse(raw);
+          const content = parsed[provider];
+
+          if (!content) {
+            throw new Error(`Not found any contents for provider ${provider}`);
+          }
+
+          return content;
         }
-      );
 
-      const raw = await res.text();
-      // console.log("Raw data from backend (Repository contents): ", raw);
-      if (!res.ok) throw new Error(`Error during the loading of contents: ${raw}`);
-
-      const parsed: ProviderRepositoryContentMap = JSON.parse(raw);
-      const content = parsed[provider];
-
-      if (!content)
-        throw new Error(`Not found any contents for provider ${provider}`);
-      // console.log("Parsed data from repository contents: ", content);
-      return content;
+        if (res.status === 202) {
+          const delay = Math.min(baseDelay + attempt * 75, 1000);
+          await new Promise(resolve => setTimeout(resolve, delay));
+          continue;
+        }
+        throw new Error(`Error during the loading of contents: ${raw}`);
+      }
+      throw new Error("Timeout: backend didn't provide data");
     },
-    enabled: !!expression, // Activate query only, if there is an expression available
-    staleTime: 5 * 60 * 1000, // valid 5 minutes
+    enabled: !!expression,
+    staleTime: 5 * 60 * 1000,
     retry: 1,
   });
 }
+
 
 export function useRepositoryContentsPartial(
   provider: string,

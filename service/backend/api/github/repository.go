@@ -180,6 +180,8 @@ type RepositoryTreeCommit struct {
 			Object struct {
 				Entries []RepositoryEntryTreeCommit `json:"entries"`
 			} `json:"object"`
+			Commit string `json:"commit"`
+			Path   string `json:"path"`
 		} `json:"repository"`
 	} `json:"data"`
 	Partial bool `json:"partial"`

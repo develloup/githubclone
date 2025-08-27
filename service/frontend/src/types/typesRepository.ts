@@ -191,6 +191,8 @@ type RepositoryContents = {
     object: {
       entries: RepositoryEntry[];
     } | null;
+    commit: string;
+    path: string;
   } | null;
 };
 

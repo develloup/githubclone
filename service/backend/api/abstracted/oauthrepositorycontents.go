@@ -6,6 +6,7 @@ import (
 	"githubclone-backend/api/common"
 	"githubclone-backend/api/github"
 	"githubclone-backend/cachable"
+	"githubclone-backend/gitcache"
 	"log"
 	"net/http"
 	"net/url"
@@ -150,7 +151,10 @@ func fetchRepositoryDirectory(endpoint string, token string, params map[string]i
 	return &tree, nil
 }
 
-func buildCommitQueryFromEntries(entries []github.RepositoryEntryTreeCommit, owner, repo string, validParams map[string]interface{}, islog bool) string {
+func buildCommitQueryFromEntries(entries []github.RepositoryEntryTreeCommit, owner, repo string, validParams map[string]interface{}, path string, islog bool) string {
+	if path != "" {
+		path = path + "/"
+	}
 	var fields []string
 	for i := 0; i < len(entries); i++ {
 		alias := fmt.Sprintf("f%d", i)
@@ -160,7 +164,7 @@ func buildCommitQueryFromEntries(entries []github.RepositoryEntryTreeCommit, own
         message
         committedDate
     }
-}`, alias, entries[i].Name))
+}`, alias, path+entries[i].Name))
 	}
 
 	query := fmt.Sprintf(`
@@ -174,7 +178,7 @@ query {
       }
     }
   }
-}`, owner, repo, validParams["expressioncontent"], indentLines(fields, 10))
+}`, owner, repo, validParams["ref"], indentLines(fields, 10))
 
 	if islog {
 		log.Printf("query=%v,", query)
@@ -192,6 +196,10 @@ func indexOfEntry(slice []github.RepositoryEntryTreeCommit, name string) int {
 }
 
 func findCommitInformation(raw map[string]interface{}) map[string]interface{} {
+	log.Printf("=============================================================")
+	log.Printf("findCommitInformation")
+	log.Printf("raw = %v", raw)
+	log.Printf("=============================================================")
 	data, ok := raw["data"].(map[string]interface{})
 	if !ok {
 		return nil
@@ -208,19 +216,44 @@ func findCommitInformation(raw map[string]interface{}) map[string]interface{} {
 	if !ok {
 		return nil
 	}
+	log.Printf("target = %v", target)
 	return target
 }
 
 func mergeCommitInfoIntoEntries(entries []github.RepositoryEntryTreeCommit, target map[string]interface{}) {
+	log.Printf("=======================================================================")
+	log.Printf("entries = %v", entries)
+	log.Printf("target  = %v", target)
+	log.Printf("=======================================================================")
 	for i := range entries {
 		alias := fmt.Sprintf("f%d", i)
 		entry, _ := target[alias].(map[string]interface{})
 		nodes, _ := entry["nodes"].([]interface{})
+		log.Printf("alias = %v", alias)
+		log.Printf("entry = %v", entry)
+		log.Printf("nodes = %v", nodes)
 		node, _ := nodes[0].(map[string]interface{})
 		entries[i].Oid = node["oid"].(string)
 		entries[i].Message = node["message"].(string)
 		entries[i].CommittedDate = node["committedDate"].(string)
 	}
+}
+
+func splitExpression(repoPath string, expression string) (string, string) {
+	branches := GetSortedBranchesByPathLength(repoPath, SortBranchByName)
+
+	if branch, path := FindLongestBranch(branches, expression); branch != nil {
+		return branch.Name, path
+	}
+	tags := GetSortedTagsByPathLength(repoPath, SortTagByName)
+	if tag, path := FindLongestTag(tags, expression); tag != nil {
+		return tag.Name, path
+	}
+	idx := strings.Index(expression, "/")
+	if idx == -1 {
+		return expression, ""
+	}
+	return expression[:idx], expression[idx+1:]
 }
 
 func GetOauthRepositoryContents(c *gin.Context) {
@@ -239,54 +272,92 @@ func GetOauthRepositoryContents(c *gin.Context) {
 	partialRequest := start != "" && limit >= 0
 
 	validParams := map[string]interface{}{
-		"owner":             owner,
-		"name":              repo,
-		"expression":        expression + ":",
-		"expressioncontent": expression,
+		"owner": owner,
+		"name":  repo,
 	}
 
 	islog := false
-	cacheKey := fmt.Sprintf("branchcommit:%s:%s:%s:%s", provider, owner, repo, expression)
 
-	data, err, cached := GetOAuthCommonProviderRESTIntern(c, provider, validParams, fetchRepositoryDirectory, facade.GitHubRepositoryTreeCommit, cacheKey, islog)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+	repoURL := fmt.Sprintf("%s/%s/%s", githuburl, owner, repo)
+
+	if repoURL == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Missing URL"})
 		return
 	}
-	if islog {
-		log.Printf("err=%v, cached=%v", err, cached)
+
+	// repoID := gitcache.SanitizeRepoID(repoURL)
+	status := gitcache.GetStatus(repoURL)
+	if status == gitcache.StatusPending {
+		gitcache.TriggerClone(repoURL)
+		c.JSON(http.StatusAccepted, gin.H{"status": "cloning started"})
+		return
 	}
-	var userdata = make(map[string]interface{})
-	// If data was missing then just return the full entries without commit-information
-	nameindex := -1
-	if partialRequest {
-		nameindex = indexOfEntry(data.Data.Repository.Object.Entries, start)
+
+	if status == gitcache.StatusCloning {
+		c.JSON(http.StatusAccepted, gin.H{"status": "still cloning"})
+		return
 	}
-	if !cached || nameindex < 0 {
-		data.Partial = false
-		userdata[string(api.Github)] = data
-		c.JSON(http.StatusOK, userdata)
-	} else {
-		distance := len(data.Data.Repository.Object.Entries) - nameindex
-		if distance > limit {
-			distance = limit
+
+	if status == gitcache.StatusError {
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "clone failed"})
+		return
+	}
+	log.Printf("owner=%s, repo=%s, expression=%s", owner, repo, expression)
+	// StatusReady
+	err = gitcache.AccessRepo(repoURL, func(repoPath string) error {
+		cacheKey := fmt.Sprintf("branchcommit:%s:%s:%s:%s", provider, owner, repo, expression)
+		commit, path := splitExpression(repoPath, expression)
+		validParams["ref"] = commit
+		validParams["path"] = path
+		log.Printf("ref=%v, path=%v", commit, path)
+		data, err, cached := GetOAuthCommonProviderRESTIntern(c, provider, validParams, fetchRepositoryDirectory, facade.GitHubRepositoryTreeCommit, cacheKey, islog)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return err
 		}
-		if distance > MAX_LIMIT {
-			distance = MAX_LIMIT
+		if islog {
+			log.Printf("err=%v, cached=%v", err, cached)
 		}
-		query := buildCommitQueryFromEntries(data.Data.Repository.Object.Entries[nameindex:nameindex+distance], owner, repo, validParams, islog)
-		data1, err1 := GetOAuthCommonProviderIntern[map[string]interface{}](c, provider, query, validParams, islog)
-		if err1 != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": err1.Error()})
-			return
+		var userdata = make(map[string]interface{})
+		// If data was missing then just return the full entries without commit-information
+		nameindex := -1
+		if partialRequest {
+			nameindex = indexOfEntry(data.Data.Repository.Object.Entries, start)
 		}
-		target := findCommitInformation(*data1)
-		mergeCommitInfoIntoEntries(data.Data.Repository.Object.Entries[nameindex:nameindex+distance], target)
-		var partial github.RepositoryTreeCommit
-		partial.Partial = true
-		partial.Data.Repository.Object.Entries = data.Data.Repository.Object.Entries[nameindex : nameindex+distance]
-		userdata[string(api.Github)] = partial
-		facade.GitHubRepositoryTreeCommit.Set(cacheKey, *data)
-		c.JSON(http.StatusOK, userdata)
+		if !cached || nameindex < 0 {
+			data.Partial = false
+			data.Data.Repository.Commit = commit
+			data.Data.Repository.Path = path
+			userdata[string(api.Github)] = data
+			c.JSON(http.StatusOK, userdata)
+		} else {
+			distance := len(data.Data.Repository.Object.Entries) - nameindex
+			if distance > limit {
+				distance = limit
+			}
+			if distance > MAX_LIMIT {
+				distance = MAX_LIMIT
+			}
+			query := buildCommitQueryFromEntries(data.Data.Repository.Object.Entries[nameindex:nameindex+distance], owner, repo, validParams, path, islog)
+			data1, err1 := GetOAuthCommonProviderIntern[map[string]interface{}](c, provider, query, validParams, islog)
+			if err1 != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": err1.Error()})
+				return err1
+			}
+			target := findCommitInformation(*data1)
+			mergeCommitInfoIntoEntries(data.Data.Repository.Object.Entries[nameindex:nameindex+distance], target)
+			var partial github.RepositoryTreeCommit
+			partial.Partial = true
+			partial.Data.Repository.Commit = commit
+			partial.Data.Repository.Path = path
+			partial.Data.Repository.Object.Entries = data.Data.Repository.Object.Entries[nameindex : nameindex+distance]
+			userdata[string(api.Github)] = partial
+			facade.GitHubRepositoryTreeCommit.Set(cacheKey, *data)
+			c.JSON(http.StatusOK, userdata)
+		}
+		return nil
+	})
+	if err != nil {
+		log.Printf("Access of repository failed: %v", err)
 	}
 }
