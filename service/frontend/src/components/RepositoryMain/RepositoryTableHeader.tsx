@@ -29,3 +29,27 @@ export function RepositoryTableHeader({
     </div>
   )
 }
+
+
+export function RepositoryTableTreeHeader({
+  repository,
+  currentPath,
+  onRefSelect
+}: RepositoryTableHeaderProps) {
+  return (
+    <div className="flex items-center justify-between">
+      <RepositoryTableSelector
+        defaultBranch={repository.defaultBranchRef.name}
+        selected={repository.defaultBranchRef.name}
+        branches={repository.branches.nodes.map(b => b.name)}
+        tags={repository.tags.nodes.map(t => t.name)}
+        branchCount={repository.branches.totalCount}
+        tagCount={repository.tags.totalCount}
+        currentPath={currentPath}
+        onSelect={onRefSelect}
+        showTags={false}
+        showBranches={false}
+      />
+    </div>
+  )
+}

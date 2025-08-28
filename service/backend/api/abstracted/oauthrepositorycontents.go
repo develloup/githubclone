@@ -196,10 +196,10 @@ func indexOfEntry(slice []github.RepositoryEntryTreeCommit, name string) int {
 }
 
 func findCommitInformation(raw map[string]interface{}) map[string]interface{} {
-	log.Printf("=============================================================")
-	log.Printf("findCommitInformation")
-	log.Printf("raw = %v", raw)
-	log.Printf("=============================================================")
+	// log.Printf("=============================================================")
+	// log.Printf("findCommitInformation")
+	// log.Printf("raw = %v", raw)
+	// log.Printf("=============================================================")
 	data, ok := raw["data"].(map[string]interface{})
 	if !ok {
 		return nil
@@ -216,22 +216,22 @@ func findCommitInformation(raw map[string]interface{}) map[string]interface{} {
 	if !ok {
 		return nil
 	}
-	log.Printf("target = %v", target)
+	// log.Printf("target = %v", target)
 	return target
 }
 
 func mergeCommitInfoIntoEntries(entries []github.RepositoryEntryTreeCommit, target map[string]interface{}) {
-	log.Printf("=======================================================================")
-	log.Printf("entries = %v", entries)
-	log.Printf("target  = %v", target)
-	log.Printf("=======================================================================")
+	// log.Printf("=======================================================================")
+	// log.Printf("entries = %v", entries)
+	// log.Printf("target  = %v", target)
+	// log.Printf("=======================================================================")
 	for i := range entries {
 		alias := fmt.Sprintf("f%d", i)
 		entry, _ := target[alias].(map[string]interface{})
 		nodes, _ := entry["nodes"].([]interface{})
-		log.Printf("alias = %v", alias)
-		log.Printf("entry = %v", entry)
-		log.Printf("nodes = %v", nodes)
+		// log.Printf("alias = %v", alias)
+		// log.Printf("entry = %v", entry)
+		// log.Printf("nodes = %v", nodes)
 		node, _ := nodes[0].(map[string]interface{})
 		entries[i].Oid = node["oid"].(string)
 		entries[i].Message = node["message"].(string)
@@ -258,10 +258,10 @@ func splitExpression(repoPath string, expression string) (string, string) {
 
 func GetOauthRepositoryContents(c *gin.Context) {
 	facade := c.MustGet("cacheFacade").(*cachable.CacheFacade)
-	provider := c.Query("provider")
-	owner := c.Query("owner")
-	repo := c.Query("name")
-	expression := c.Query("expression")
+	provider := common.DecodeQueryParam(c.Query("provider"))
+	owner := common.DecodeQueryParam(c.Query("owner"))
+	repo := common.DecodeQueryParam(c.Query("name"))
+	expression := common.DecodeQueryParam(c.Query("expression"))
 
 	start := c.Query("start")
 	limit, err := strconv.Atoi(c.Query("limit"))

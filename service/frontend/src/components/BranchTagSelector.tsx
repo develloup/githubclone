@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import Link from "next/link";
+import { decodeAndEncodeCommitPath } from "@/lib/utils";
 
 type BranchTagSelectorProps = {
     selected: string;
@@ -30,6 +31,8 @@ type BranchTagSelectorProps = {
     curPath: string;
 };
 
+
+// TODO: curPath should be replaced by basePath and path
 export function BranchTagSelector({
     selected,
     onSelect,
@@ -48,19 +51,24 @@ export function BranchTagSelector({
 
     const renderList = (items: string[], type: "branch" | "tag" | "tree") => (
         <CommandList>
-            {items.map((item) => (
-                <Link
-                    key={`${type}:${item}`}
-                    href={`${curPath}/${type}/${encodeURIComponent(item)}`}
-                    className="block px-2 py-1.5 hover:bg-accent rounded-sm text-sm"
-                    onClick={() => setOpen(false)}
-                >
-                    <div className="flex items-center justify-between">
-                        <span>{item}</span>
-                        {selected === item && <Check className="w-4 h-4 text-primary" />}
-                    </div>
-                </Link>
-            ))}
+            {items.map((item) => {
+                const rawHref = `${curPath}/${type}/${item}`;
+                const encodedHref = decodeAndEncodeCommitPath(rawHref);
+
+                return (
+                    <Link
+                        key={`${type}:${item}`}
+                        href={encodedHref}
+                        className="block px-2 py-1.5 hover:bg-accent rounded-sm text-sm"
+                        onClick={() => setOpen(false)}
+                    >
+                        <div className="flex items-center justify-between">
+                            <span>{item}</span>
+                            {selected === item && <Check className="w-4 h-4 text-primary" />}
+                        </div>
+                    </Link>
+                );
+            })}
         </CommandList>
     );
     return (

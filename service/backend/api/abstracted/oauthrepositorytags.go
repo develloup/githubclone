@@ -103,7 +103,7 @@ func FindLongestTag(groups [][]TagInfo, name string) (*TagInfo, string) {
 		candidate := strings.Join(parts[:i], "/")
 		group := groups[i-1]
 		index := sort.Search(len(group), func(j int) bool {
-			return group[j].Name >= name
+			return group[j].Name >= candidate
 		})
 		if index < len(group) && group[index].Name == candidate {
 			path := strings.Join(parts[i:], "/")

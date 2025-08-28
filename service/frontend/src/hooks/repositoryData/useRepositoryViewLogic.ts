@@ -24,16 +24,16 @@ export function useRepositoryViewLogic({
     const { data: repository, isLoading: loadingRepo, error: errorRepo } =
         useRepository(provider, username, reponame);
 
-    console.log("useRepositoryViewLogic");
+    // console.log("useRepositoryViewLogic");
     // console.log("repository = ", repository);
     // console.log("isloading  = ", loadingRepo);
     // console.log("errorRepo  = ", errorRepo);
 
     const commitpath =
         expression ?? repository?.data?.repository?.defaultBranchRef?.name;
-    console.log("expression = ", expression);
-    console.log("commitpath = ", commitpath);
-    console.log("defbranch  = ", repository?.data?.repository?.defaultBranchRef?.name);
+    // console.log("expression = ", expression);
+    // console.log("commitpath = ", commitpath);
+    // console.log("defbranch  = ", repository?.data?.repository?.defaultBranchRef?.name);
 
     const { data: repositoryContent, isLoading: loadingContent } =
         useRepositoryContents(provider, username, reponame, commitpath);
@@ -107,9 +107,9 @@ export function useRepositoryViewLogic({
     const path = repositoryContent?.data?.repository?.path;
     const branch = repositoryContent?.data?.repository?.commit;
 
-    console.log("content = ", repositoryContent)
-    console.log("path    =", path)
-    console.log("branch  = ", branch)
+    // console.log("content = ", repositoryContent)
+    // console.log("path    =", path)
+    // console.log("branch  = ", branch)
 
     return {
         initialEntries,

@@ -155,16 +155,24 @@ func GetSortedBranches(slice []BranchInfo, f SortBranchFunc) {
 }
 
 func FindLongestBranch(groups [][]BranchInfo, name string) (*BranchInfo, string) {
+	// log.Printf("FindLongestBranch: %s", name)
 	parts := strings.Split(name, "/")
 	limit := min(len(parts), len(groups))
+	// log.Printf("limit = %d, len(parts)=%d, len(groups)=%d", limit, len(parts), len(groups))
 	for i := limit; i >= 1; i-- {
 		candidate := strings.Join(parts[:i], "/")
 		group := groups[i-1]
 		index := sort.Search(len(group), func(j int) bool {
-			return group[j].Name >= name
+			return group[j].Name >= candidate
 		})
+		// log.Printf("=========================================")
+		// log.Printf("i         = %d", i)
+		// log.Printf("candidate = %s", candidate)
+		// log.Printf("len = %d, group     = %v", len(group), group)
+		// log.Printf("index     = %d", index)
 		if index < len(group) && group[index].Name == candidate {
 			path := strings.Join(parts[i:], "/")
+			// log.Printf("path      = %s", path)
 			return &group[index], path
 		}
 	}

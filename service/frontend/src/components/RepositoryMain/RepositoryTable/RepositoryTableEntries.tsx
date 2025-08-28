@@ -2,7 +2,7 @@ import Link from "next/link"
 import { formatRelativeTime } from "@/lib/format"
 import { RepositoryEntry } from "@/types/typesRepository"
 import { FileIcon, FolderCommitIcon, FolderIcon } from "@/components/Icons";
-import { getInternalPathFromExternalURL } from "@/lib/utils"
+import { decodeAndEncodeCommitPath, getInternalPathFromExternalURL } from "@/lib/utils"
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatCommitMessageWithLinks } from "@/lib/formatCommit";
 
@@ -41,7 +41,9 @@ export function RepositoryTableEntries({
                     )
                     : null
 
-                const href = `${currentPath}/${isTree || isCommit ? "tree" : "blob"}/${branch}/${encodeURIComponent(entry.name)}`
+                const rawPath = `${currentPath}/${isTree || isCommit ? "tree" : "blob"}/${branch}/${entry.name}`;
+                const href = decodeAndEncodeCommitPath(rawPath);
+
                 const Icon = isCommit ? FolderCommitIcon : isTree ? FolderIcon : FileIcon
                 const Wrapper = hasSubmodule ? "a" : Link
                 const wrapperProps = hasSubmodule && submodulePath
@@ -60,15 +62,15 @@ export function RepositoryTableEntries({
                         </div>
 
                         <div className="text-muted-foreground col-span-5 whitespace-nowrap overflow-hidden text-ellipsis">
-                        {entry.message
-                            ? formatCommitMessageWithLinks(entry.message, currentPath, entry.oid)
-                            : <Skeleton className="h-4 w-[160px]" />}
+                            {entry.message
+                                ? formatCommitMessageWithLinks(entry.message, currentPath, entry.oid)
+                                : <Skeleton className="h-4 w-[160px]" />}
                         </div>
 
                         <div className="text-muted-foreground text-right col-span-2 whitespace-nowrap">
-                        {entry.committedDate
-                            ? formatRelativeTime(entry.committedDate)
-                            : <Skeleton className="h-4 w-[80px] ml-auto" />}
+                            {entry.committedDate
+                                ? formatRelativeTime(entry.committedDate)
+                                : <Skeleton className="h-4 w-[80px] ml-auto" />}
                         </div>
                     </Wrapper>
                 )

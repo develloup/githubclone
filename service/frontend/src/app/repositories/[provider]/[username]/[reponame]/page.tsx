@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { RepositoryCommitInfo } from "@/components/RepositoryMain/RepositoryCommitInfo";
 import { useRepositoryViewLogic } from "@/hooks/repositoryData/useRepositoryViewLogic";
 import { useDetectedFiles } from "@/hooks/repositoryData/useDetectedFiles";
+import { decodeAndEncodeCommitPath } from "@/lib/utils";
 
 export default function RepositoryPage() {
   const { provider, username, reponame } = useParams() as {
@@ -95,9 +96,11 @@ export default function RepositoryPage() {
           <RepositoryTableHeader
             repository={repository.data.repository}
             currentPath={currentPath}
-            onRefSelect={(type, name) =>
-              router.push(`/${type}/${encodeURIComponent(name)}`)
-            }
+            onRefSelect={(type, name) => {
+              const rawPath = `/${type}/${name}`;
+              const encodedPath = decodeAndEncodeCommitPath(rawPath);
+              router.push(encodedPath);
+            }}
           />
           <RepositoryCommitInfo
             forkContent={forkContent}
