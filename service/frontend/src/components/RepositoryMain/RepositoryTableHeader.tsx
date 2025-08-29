@@ -3,15 +3,21 @@ import { RepositoryTableSelector } from "./RepositoryTableHeader/RepositoryTable
 import { RepositoryTableControls } from "./RepositoryTableHeader/RepositoryTableControls"
 
 export type RepositoryTableHeaderProps = {
-  repository: ExtendedRepository
-  currentPath: string
-  onRefSelect: (type: "branch" | "tag", name: string) => void
+  repository: ExtendedRepository;
+  currentPath: string;
+  onRefSelect: (type: "branch" | "tag", name: string) => void;
+  basepath: string;
+  path?: string;
+  contenttype?:string;
 }
 
 export function RepositoryTableHeader({
   repository,
   currentPath,
-  onRefSelect
+  onRefSelect,
+  basepath,
+  path="",
+  contenttype="tree"
 }: RepositoryTableHeaderProps) {
   return (
     <div className="flex items-center justify-between">
@@ -24,6 +30,9 @@ export function RepositoryTableHeader({
         tagCount={repository.tags.totalCount}
         currentPath={currentPath}
         onSelect={onRefSelect}
+        basepath={basepath}
+        path={path}
+        contenttype={contenttype}
       />
       <RepositoryTableControls />
     </div>
@@ -34,7 +43,10 @@ export function RepositoryTableHeader({
 export function RepositoryTableTreeHeader({
   repository,
   currentPath,
-  onRefSelect
+  onRefSelect,
+  basepath,
+  path="",
+  contenttype="tree"
 }: RepositoryTableHeaderProps) {
   return (
     <div className="flex items-center justify-between">
@@ -49,6 +61,9 @@ export function RepositoryTableTreeHeader({
         onSelect={onRefSelect}
         showTags={false}
         showBranches={false}
+        basepath={basepath}
+        path={path}
+        contenttype={contenttype}
       />
     </div>
   )

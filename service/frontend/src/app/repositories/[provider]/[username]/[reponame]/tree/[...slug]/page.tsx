@@ -183,6 +183,9 @@ export default function DirectoryPage() {
                                 const encodedPath = decodeAndEncodeCommitPath(rawPath);
                                 router.push(encodedPath);
                             }}
+                            basepath={basepath}
+                            path={path}
+                            contenttype="tree"
                         />
                         <Button variant="outline" size="icon">+</Button>
                         <Button variant="outline" size="icon">🔍</Button>
@@ -235,6 +238,9 @@ export default function DirectoryPage() {
                                         const encodedPath = decodeAndEncodeCommitPath(rawPath);
                                         router.push(encodedPath);
                                     }}
+                                    basepath={basepath}
+                                    path={path}
+                                    contenttype="tree"
                                 />
                             </>
                         )}

@@ -12,7 +12,10 @@ export type RepositoryTableSelectorProps = {
     currentPath: string
     onSelect: (type: "branch" | "tag", name: string) => void,
     showBranches?: boolean,
-    showTags?: boolean
+    showTags?: boolean,
+    basepath: string;
+    path:string;
+    contenttype: string;
 }
 
 export function RepositoryTableSelector({
@@ -24,6 +27,9 @@ export function RepositoryTableSelector({
     tagCount,
     currentPath,
     onSelect,
+    basepath,
+    path,
+    contenttype,
     showBranches = true,
     showTags = true
 }: RepositoryTableSelectorProps) {
@@ -36,6 +42,9 @@ export function RepositoryTableSelector({
                 branches={branches}
                 tags={tags}
                 curPath={currentPath}
+                basepath={basepath}
+                path={path}
+                contenttype={contenttype}
             />
             {showBranches && (
                 <Link

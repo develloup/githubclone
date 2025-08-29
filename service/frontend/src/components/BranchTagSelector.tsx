@@ -29,6 +29,9 @@ type BranchTagSelectorProps = {
     totalBranches?: number; // optional für Show-all-Check
     totalTags?: number;
     curPath: string;
+    basepath: string;
+    path: string;
+    contenttype: string;
 };
 
 
@@ -41,18 +44,22 @@ export function BranchTagSelector({
     tags,
     totalBranches,
     totalTags,
-    curPath
+    curPath,
+    basepath,
+    path,
+    contenttype
 }: BranchTagSelectorProps) {
     const [open, setOpen] = useState(false);
     const [activeTab, setActiveTab] = useState("branches");
 
     const hasMoreBranches = totalBranches && totalBranches > branches.length;
     const hasTags = tags.length > 0;
+    const pathPrefix = path ? "/" + path : "";
 
     const renderList = (items: string[], type: "branch" | "tag" | "tree") => (
         <CommandList>
             {items.map((item) => {
-                const rawHref = `${curPath}/${type}/${item}`;
+                const rawHref = `${basepath}/${type}/${item}${pathPrefix}`;
                 const encodedHref = decodeAndEncodeCommitPath(rawHref);
 
                 return (

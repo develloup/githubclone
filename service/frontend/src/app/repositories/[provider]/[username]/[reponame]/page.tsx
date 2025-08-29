@@ -23,11 +23,13 @@ export default function RepositoryPage() {
   const currentPath = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const basepath = "/repositories/" + provider + "/" + username + "/" + reponame;
 
   const {
     repository,
     initialEntries,
     branch,
+    path,
     loadingRepo,
     errorRepo,
     parentOwner,
@@ -101,6 +103,7 @@ export default function RepositoryPage() {
               const encodedPath = decodeAndEncodeCommitPath(rawPath);
               router.push(encodedPath);
             }}
+            basepath={basepath}
           />
           <RepositoryCommitInfo
             forkContent={forkContent}
