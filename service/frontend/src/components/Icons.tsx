@@ -54,6 +54,25 @@ const BalanceIcon = ({ className = "", width = 24, height = 24 }) => (
   </svg>
 );
 
+const BrowseIcon = ({ className = "", width = 24, height = 24 }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={width}
+    height={height}
+    viewBox="0 0 21 21"
+    className={className}
+    fill="none"
+    stroke="#000000"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <g transform="translate(7 6)">
+      <path d="M4.5 8.5l4-4-4-4" />
+      <path d="M4.5 8.5l4-4-4-4" />
+    </g>
+  </svg>
+)
+
 const BulletListIcon = ({ className = "", width = 24, height = 24 }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
@@ -838,7 +857,7 @@ const UserIcon = ({ className = "", width = 24, height = 24 }) => (
 
 
 export { ActivityIcon, ArrowUpIcon, ArrowUpThinIcon };
-export { BalanceIcon, BulletListIcon };
+export { BalanceIcon, BrowseIcon, BulletListIcon };
 export { CheckIcon, ChevronDownIcon, ChevronRightIcon, ClockIcon, CodeOfConductIcon, ContributingIcon, CommitIcon, CopyIcon };
 export { DeleteIcon, DiscussionIcon, DropDownIcon };
 export { EllipsisIcon, EyeIcon };

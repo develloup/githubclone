@@ -54,7 +54,7 @@ export function RepositoryTableCommitInfo({
             </div>
             <div className="flex items-center gap-2 text-muted-foreground whitespace-nowrap text-xs font-mono">
                 <Link
-                    href={`${currentPath}/commits/${commit.oid}`}
+                    href={`${currentPath}/commit/${commit.oid}`}
                     className="text-primary hover:underline"
                 >
                     {commit.oid.slice(0, 8)}
