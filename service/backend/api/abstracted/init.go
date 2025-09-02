@@ -13,4 +13,5 @@ func SetupRoutes(router *gin.Engine) {
 	router.GET("/api/oauth/commitscompare", GetOAuthCommitsCompare)
 	router.GET("/api/oauth/repositorybranches", GetOAuthRepositoryBranches)
 	router.GET("/api/oauth/repositorytags", GetOAuthRepositoryTags)
+	router.GET("/api/oauth/repositorycommits", GetOAuthRepositoryCommits)
 }

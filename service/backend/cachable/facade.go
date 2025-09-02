@@ -16,6 +16,7 @@ type CacheFacade struct {
 	GitHubFileCache                         *cache.TypedCache[github.GitHubFile]
 	GitHubRepositoryTreeCommit              *cache.TypedCache[github.RepositoryTreeCommit]
 	GitHubRepositoryBranches                *cache.TypedCache[github.RepositoryBranchInfo]
+	GitHubRepositoryCommits                 *cache.TypedCache[github.RepositoryCommits]
 }
 
 func newTypedCache[T any](ctx context.Context, backend cache.CacheBackend, name string, persist bool, ttl time.Duration) *cache.TypedCache[T] {
@@ -32,5 +33,6 @@ func NewCacheFacade(ctx context.Context, backend cache.CacheBackend) *CacheFacad
 		GitHubFileCache:                         newTypedCache[github.GitHubFile](ctx, backend, "githubfile", true, 20*time.Minute),
 		GitHubRepositoryTreeCommit:              newTypedCache[github.RepositoryTreeCommit](ctx, backend, "githubrepositorytreecommit", true, 20*time.Minute),
 		GitHubRepositoryBranches:                newTypedCache[github.RepositoryBranchInfo](ctx, backend, "githubrepositorybranches", true, 20*time.Minute),
+		GitHubRepositoryCommits:                 newTypedCache[github.RepositoryCommits](ctx, backend, "githubrepositorycommits", true, 20*time.Minute),
 	}
 }

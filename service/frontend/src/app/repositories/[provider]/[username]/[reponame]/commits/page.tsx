@@ -1,8 +1,13 @@
+"use client";
+
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import React from "react";
 import { BrowseIcon, CommitIcon, CopyIcon } from "@/components/Icons";
+import { useParams, usePathname } from "next/navigation";
+import { getParentPath } from "@/lib/utils";
+import { useRepositoryCommitsLogic } from "@/hooks/commitData/useRepositoryCommitLogic";
 
 type Commit = {
     message: string;
@@ -43,6 +48,29 @@ const mockData: CommitGroup[] = [
 ];
 
 export default function CommitPage() {
+    const currentPath = usePathname(); // dynamisch ableitbar
+    const basePath = getParentPath(currentPath);
+    const { provider, username, reponame } = useParams() as {
+        provider: string;
+        username: string;
+        reponame: string;
+    };
+
+    const {
+        repositoryCommits,
+        loadingRepo,
+        errorRepo,
+        loadingCommits
+    } = useRepositoryCommitsLogic({
+        provider,
+        username,
+        reponame,
+        expression: "",
+    })
+
+    console.log("repositoryCommits = ", repositoryCommits)
+
+
     return (
         <div className="max-w-[1540px] mx-auto px-4 py-6 space-y-6 mt-12">
             {/* Title */}

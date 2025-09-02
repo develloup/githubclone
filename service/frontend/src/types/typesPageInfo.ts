@@ -5,4 +5,13 @@ type PageInfoNext = {
 };
 
 
-export type { PageInfoNext };
+type PageInfo = {
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+  startCursor: string;
+  endCursor: string;
+}
+
+
+
+export type { PageInfo, PageInfoNext };

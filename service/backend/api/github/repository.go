@@ -388,50 +388,6 @@ var GithubRepositoryContentsQuery string = `query GetRepositoryContents(
   }
 `
 
-// var GithubRepositoryBranches string = `query GetRepositoryBranches(
-//   $owner: String!,
-//   $name: String!
-//   $first: Int,
-//   $after: String,
-//   $last: Int,
-//   $before: String,
-// ) {
-//   repository(owner: $owner, name: $name) {
-//     refs(
-//       refPrefix: "refs/heads/",
-//       first: $first,
-//       after: $after,
-//       last: $last,
-//       before: $before
-//     ) {
-//       totalCount
-//       pageInfo {
-//         hasNextPage
-//         hasPreviousPage
-//         startCursor
-//         endCursor
-//       }
-//       nodes {
-//         name
-//         target {
-//           ... on Commit {
-//             committedDate
-//             author {
-//               user {
-//                 login
-//               }
-//             }
-//           }
-//         }
-//       }
-//     }
-//     viewer {
-//       login
-//     }
-//   }
-// }
-// `
-
 // The `expression` parameter in the GraphQL query refers to a Git reference name.
 // It can be one of the following:
 // - A branch name (e.g. "main", "develop") or its fully qualified form (e.g. "refs/heads/main")

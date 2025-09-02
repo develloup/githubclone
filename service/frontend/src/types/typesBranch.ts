@@ -38,7 +38,7 @@ type RepositoryBranchInfo = {
 
 type OAuthRepositoryBranchInfoData = {
   data: RepositoryBranchInfo;
-}
+};
 
 type OAuthRepositoryBranchInfo = {
   active?: OAuthRepositoryBranchInfoData;
@@ -46,7 +46,6 @@ type OAuthRepositoryBranchInfo = {
   yours?: OAuthRepositoryBranchInfoData;
   all?: OAuthRepositoryBranchInfoData;
   default?: OAuthRepositoryBranchInfoData;
-  
-}
+};
 
 export type { OAuthRepositoryBranchInfo, RepositoryBranchInfo, RepositoryBranchNode, RepositoryBranchProtectionRule };
