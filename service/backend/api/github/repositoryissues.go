@@ -1,50 +1,69 @@
 package github
 
-type GitHubRepositoryIssuesResponse struct {
+import "githubclone-backend/api/common"
+
+type RepositoryIssues struct {
 	Data struct {
 		Repository struct {
 			Issues struct {
-				PageInfo struct {
-					HasNextPage     bool   `json:"hasNextPage"`
-					HasPreviousPage bool   `json:"hasPreviousPage"`
-					StartCursor     string `json:"startCursor"`
-					EndCursor       string `json:"endCursor"`
-				} `json:"pageInfo"`
-				Nodes []struct {
-					Title     string `json:"title"`
-					Number    int    `json:"number"`
-					Body      string `json:"body"`
-					State     string `json:"state"`
-					CreatedAt string `json:"createdAt"`
-					UpdatedAt string `json:"updatedAt"`
-					ClosedAt  string `json:"closedAt,omitempty"`
-					Author    struct {
-						Login string `json:"login"`
-					} `json:"author"`
-					Labels struct {
-						Nodes []struct {
-							Name string `json:"name"`
-						} `json:"nodes"`
-					} `json:"labels"`
-					Comments struct {
-						TotalCount int `json:"totalCount"`
-					} `json:"comments"`
-				} `json:"nodes"`
+				PageInfo common.PageInfo       `json:"pageInfo"`
+				Nodes    []RepositoryIssueNode `json:"nodes"`
 			} `json:"issues"`
 		} `json:"repository"`
 	} `json:"data"`
 }
 
-var GithubRepositoryIssuesQuery = `
-query GetRepositoryIssues($owner: String!, $name: String!, $first: Int, $after: String, $last: Int, $before: String, $field: IssueOrderField, $direction: OrderDirection) {
+type RepositoryIssueNode struct {
+	Number       int                    `json:"number"`
+	Title        string                 `json:"title"`
+	CreatedAt    string                 `json:"createdAt"` // ISO8601 timestamp
+	State        string                 `json:"state"`
+	Author       *RepositoryUser        `json:"author"`
+	Assignees    RepositoryAssignees    `json:"assignees"`
+	Milestone    *RepositoryMilestone   `json:"milestone"`
+	Labels       RepositoryLabels       `json:"labels"`
+	ProjectItems RepositoryProjectItems `json:"projectItems"`
+}
+
+type RepositoryUser struct {
+	Login string `json:"login"`
+}
+
+type RepositoryAssignees struct {
+	Nodes []RepositoryUser `json:"nodes"`
+}
+
+type RepositoryLabels struct {
+	Nodes []RepositoryLabel `json:"nodes"`
+}
+
+type RepositoryLabel struct {
+	Name string `json:"name"`
+}
+
+type RepositoryMilestone struct {
+	Title string `json:"title"`
+}
+
+type RepositoryProjectItems struct {
+	Nodes []RepositoryProjectItem `json:"nodes"`
+}
+
+type RepositoryProjectItem struct {
+	Project RepositoryProject `json:"project"`
+}
+
+type RepositoryProject struct {
+	Title string `json:"title"`
+}
+
+var GithubRepositoryIssuesQuery = `query GetRepositoryIssues(
+  $owner: String!,
+  $name: String!,
+  $cursor: String
+) {
   repository(owner: $owner, name: $name) {
-    issues(
-      first: $first
-      after: $after
-      last: $last
-      before: $before
-      orderBy: { field: $field, direction: $direction }
-    ) {
+    issues(first: 24, after: $cursor, orderBy: {field: CREATED_AT, direction: DESC}) {
       pageInfo {
         hasNextPage
         hasPreviousPage
@@ -52,24 +71,33 @@ query GetRepositoryIssues($owner: String!, $name: String!, $first: Int, $after: 
         endCursor
       }
       nodes {
-        title
         number
-        body
-        state
+        title
+        createdAt
         author {
           login
         }
-        createdAt
-        updatedAt
-        closedAt
-        labels(first: 5) {
+        assignees(first: 10) {
+          nodes {
+            login
+          }
+        }
+        milestone {
+          title
+        }
+        labels(first: 10) {
           nodes {
             name
           }
         }
-        comments {
-          totalCount
+        projectItems(first: 10) {
+          nodes {
+            project {
+              title
+            }
+          }
         }
+        state
       }
     }
   }

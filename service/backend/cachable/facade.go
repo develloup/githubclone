@@ -17,6 +17,8 @@ type CacheFacade struct {
 	GitHubRepositoryTreeCommit              *cache.TypedCache[github.RepositoryTreeCommit]
 	GitHubRepositoryBranches                *cache.TypedCache[github.RepositoryBranchInfo]
 	GitHubRepositoryCommits                 *cache.TypedCache[github.RepositoryCommits]
+	GitHubRepositoryIssues                  *cache.TypedCache[github.RepositoryIssues]
+	GitHubRepositoryPullRequests            *cache.TypedCache[github.RepositoryPullRequests]
 }
 
 func newTypedCache[T any](ctx context.Context, backend cache.CacheBackend, name string, persist bool, ttl time.Duration) *cache.TypedCache[T] {
@@ -34,5 +36,7 @@ func NewCacheFacade(ctx context.Context, backend cache.CacheBackend) *CacheFacad
 		GitHubRepositoryTreeCommit:              newTypedCache[github.RepositoryTreeCommit](ctx, backend, "githubrepositorytreecommit", true, 20*time.Minute),
 		GitHubRepositoryBranches:                newTypedCache[github.RepositoryBranchInfo](ctx, backend, "githubrepositorybranches", true, 20*time.Minute),
 		GitHubRepositoryCommits:                 newTypedCache[github.RepositoryCommits](ctx, backend, "githubrepositorycommits", true, 20*time.Minute),
+		GitHubRepositoryIssues:                  newTypedCache[github.RepositoryIssues](ctx, backend, "githubrepositoryissues", true, 20*time.Minute),
+		GitHubRepositoryPullRequests:            newTypedCache[github.RepositoryPullRequests](ctx, backend, "githubrepositorypullrequests", true, 20*time.Minute),
 	}
 }

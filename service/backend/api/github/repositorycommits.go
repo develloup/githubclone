@@ -40,8 +40,13 @@ type RepositoryCommits struct {
 	} `json:"data"`
 }
 
-var GithubRepositoryCommitsQuery string = `
-query($owner: String!, $name: String!, $branch: String!, $pageSize: Int!, $cursor: String) {
+var GithubRepositoryCommitsQuery string = `query GetRepositoryCommits(
+  $owner: String!,
+  $name: String!,
+  $branch: String!,
+  $pageSize: Int!,
+  $cursor: String
+) {
   repository(owner: $owner, name: $name) {
     ref(qualifiedName: $branch) {
       target {

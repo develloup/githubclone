@@ -1,91 +1,87 @@
 package github
 
-type GitHubRepositoryPullRequestsResponse struct {
+import "githubclone-backend/api/common"
+
+type RepositoryPullRequests struct {
 	Data struct {
 		Repository struct {
 			PullRequests struct {
-				PageInfo struct {
-					HasNextPage     bool   `json:"hasNextPage"`
-					HasPreviousPage bool   `json:"hasPreviousPage"`
-					StartCursor     string `json:"startCursor"`
-					EndCursor       string `json:"endCursor"`
-				} `json:"pageInfo"`
-				Nodes []struct {
-					Title     string `json:"title"`
-					Number    int    `json:"number"`
-					Body      string `json:"body"`
-					State     string `json:"state"`
-					CreatedAt string `json:"createdAt"`
-					UpdatedAt string `json:"updatedAt"`
-					ClosedAt  string `json:"closedAt,omitempty"`
-					MergedAt  string `json:"mergedAt,omitempty"`
-					Author    struct {
-						Login string `json:"login"`
-					} `json:"author"`
-					Comments struct {
-						TotalCount int `json:"totalCount"`
-					} `json:"comments"`
-					Commits struct {
-						Nodes []struct {
-							Commit struct {
-								Message       string `json:"message"`
-								CommittedDate string `json:"committedDate"`
-								Author        struct {
-									Name string `json:"name"`
-								} `json:"author"`
-							} `json:"commit"`
-						} `json:"nodes"`
-					} `json:"commits"`
-				} `json:"nodes"`
+				PageInfo common.PageInfoNext     `json:"pageInfo"`
+				Nodes    []RepositoryPullRequest `json:"nodes"`
 			} `json:"pullRequests"`
 		} `json:"repository"`
 	} `json:"data"`
 }
 
+type RepositoryPullRequest struct {
+	Number         int                    `json:"number"`
+	Title          string                 `json:"title"`
+	CreatedAt      string                 `json:"createdAt"` // ISO8601 timestamp
+	MergedAt       *string                `json:"mergedAt"`  // nullable
+	IsDraft        bool                   `json:"isDraft"`
+	State          string                 `json:"state"` // OPEN, CLOSED, MERGED
+	ReviewRequests ReviewCount            `json:"reviewRequests"`
+	Reviews        ReviewCount            `json:"reviews"`
+	Author         *RepositoryUser        `json:"author"`
+	Assignees      RepositoryAssignees    `json:"assignees"`
+	Milestone      *RepositoryMilestone   `json:"milestone"`
+	Labels         RepositoryLabels       `json:"labels"`
+	ProjectItems   RepositoryProjectItems `json:"projectItems"`
+}
+
+type ReviewCount struct {
+	TotalCount int `json:"totalCount"`
+}
+
 var GithubRepositoryPullRequestsQuery = `
-query GetRepositoryPullRequests($owner: String!, $name: String!, $first: Int, $after: String, $last: Int, $before: String, $field: PullRequestOrderField, $direction: OrderDirection) {
+query GetRepositoryPullRequests()
+  $owner: String!,
+  $name: String!,
+  $cursor: String
+) {
   repository(owner: $owner, name: $name) {
-    pullRequests(
-      first: $first
-      after: $after
-      last: $last
-      before: $before
-      orderBy: { field: $field, direction: $direction }
-    ) {
+    pullRequests(first: 20, after: $cursor, orderBy: {field: CREATED_AT, direction: DESC}) {
       pageInfo {
         hasNextPage
-        hasPreviousPage
-        startCursor
         endCursor
       }
       nodes {
-        title
         number
-        body
+        title
+        createdAt
+        mergedAt
+        isDraft
         state
+        reviewRequests(first: 10) {
+          totalCount
+        }
+        reviews(first: 1) {
+          totalCount
+        }
         author {
           login
         }
-        createdAt
-        updatedAt
-        closedAt
-        mergedAt
-        comments {
-          totalCount
-        }
-        commits(first: 5) {
+        assignees(first: 10) {
           nodes {
-            commit {
-              message
-              committedDate
-              author {
-                name
-              }
+            login
+          }
+        }
+        milestone {
+          title
+        }
+        labels(first: 10) {
+          nodes {
+            name
+          }
+        }
+        projectItems(first: 10) {
+          nodes {
+            project {
+              title
             }
           }
         }
       }
     }
   }
-}
-`
+}`
