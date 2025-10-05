@@ -59,6 +59,8 @@ const handleSubmit = async (e: React.FormEvent) => {
         description: formData.description,
     }
 
+    console.log("Payload=", payload);
+
     try {
         const response = await fetch("/api/connections", {
             method: "POST",
@@ -118,7 +120,7 @@ const handleSubmit = async (e: React.FormEvent) => {
                     <SelectTrigger id="type">
                         <SelectValue />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="min-w-full w-max">
                         <SelectItem value="github">GitHub</SelectItem>
                         <SelectItem value="ghes">GitHub Enterprise</SelectItem>
                         <SelectItem value="gitlab">GitLab</SelectItem>

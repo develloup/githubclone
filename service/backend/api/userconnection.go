@@ -12,8 +12,9 @@ import (
 )
 
 type UserConnectionInput struct {
-	UserID       uint `json:"userid" binding:"required"`
-	ConnectionID uint `json:"connectionid" binding:"required"`
+	UserID       uint    `json:"userid" binding:"required"`
+	ConnectionID uint    `json:"connectionid" binding:"required"`
+	AccessToken  *string `json:"access_token"`
 }
 
 type UserConnections struct {
@@ -28,6 +29,7 @@ func convertToUserConnection(input UserConnectionInput) models.UserConnection {
 	userConnection := models.UserConnection{
 		UserID:       input.UserID,
 		ConnectionID: input.ConnectionID,
+		AccessToken:  input.AccessToken,
 		CreatedAt:    tnow,
 	}
 	return userConnection
@@ -83,6 +85,10 @@ func CreateUserConnection(c *gin.Context) {
 	})
 }
 
+func UpdateUserConnection(c *gin.Context) {
+
+}
+
 func DeleteUserConnection(c *gin.Context) {
 	userID := c.Param("userId")
 	connectionID := c.Param("connectionId")
@@ -98,6 +104,7 @@ func DeleteUserConnection(c *gin.Context) {
 
 func UserConnectionRoutes(r *gin.Engine) {
 	r.POST("/api/user-connections", CreateUserConnection)
+	r.PUT("/api/user-connections/:userId/:connectionId", UpdateUserConnection)
 	r.GET("/api/user-connections/:id", GetConnectionsForUser)
 	r.DELETE("/api/user-connections/:userId/:connectionId", DeleteUserConnection)
 }

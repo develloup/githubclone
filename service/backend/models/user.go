@@ -47,9 +47,15 @@ type Connection struct {
 	Deactivated    bool      `gorm:"not null"`
 }
 
+type ConnectionExtended struct {
+	Connection
+	AccessToken *string `json:"access_token"`
+}
+
 type UserConnection struct {
 	UserID       uint      `gorm:"primaryKey;constraint:OnDelete:CASCADE"`
 	ConnectionID uint      `gorm:"primaryKey;constraint:OnDelete:CASCADE"`
+	AccessToken  *string   // Optional, therefore defined as a pointer, accesstoken can be defined, then the oauth2 mechanism is deactivated.
 	CreatedAt    time.Time `gorm:"not null;default:CURRENT_TIMESTAMP"`
 	UpdatedAt    time.Time `gorm:"not null;default:CURRENT_TIMESTAMP"`
 }
