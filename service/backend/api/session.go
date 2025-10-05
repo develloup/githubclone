@@ -31,7 +31,7 @@ type OAuthProvider string
 const (
 	Github OAuthProvider = "github"
 	Gitlab OAuthProvider = "gitlab"
-	GHES   OAuthProvider = "github_enterprise"
+	GHES   OAuthProvider = "ghes"
 )
 
 var (
@@ -159,10 +159,11 @@ func RestoreLogin(facade *cachable.CacheFacade, session models.Session) {
 		return
 	}
 
-	var userConnections []models.Connection
+	var userConnections []models.ConnectionExtended
 	if err := db.DB.Model(&user).Association("Connections").Find(&userConnections); err != nil {
-		userConnections = []models.Connection{}
+		userConnections = []models.ConnectionExtended{}
 	}
+	log.Printf("UserConnections=%v", userConnections)
 
 	oauthConfigMutex.Lock()
 	sessionID := session.ID
@@ -234,10 +235,11 @@ func Login(c *gin.Context) {
 		return
 	}
 
-	var userConnections []models.Connection
+	var userConnections []models.ConnectionExtended
 	if err := db.DB.Model(&user).Association("Connections").Find(&userConnections); err != nil {
-		userConnections = []models.Connection{}
+		userConnections = []models.ConnectionExtended{}
 	}
+	log.Printf("UserConnections=%v", userConnections)
 
 	oauthConfigMutex.Lock()
 	sessionID := uuid.New().String()
@@ -343,10 +345,11 @@ func UpdateConnectionsInSession(c *gin.Context) {
 		oauthConfigMutex.Unlock()
 		return
 	}
-	var userConnections []models.Connection
+	var userConnections []models.ConnectionExtended
 	if err := db.DB.Model(&user).Association("Connections").Find(&userConnections); err != nil {
-		userConnections = []models.Connection{}
+		userConnections = []models.ConnectionExtended{}
 	}
+	log.Printf("UserConnections=%v", userConnections)
 	for _, connection := range userConnections {
 		config, err := getOAuth2Config(connection.ClientID, connection.ClientSecret, OAuthProvider(connection.Type), connection.URL)
 		if err != nil {
