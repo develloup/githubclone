@@ -46,6 +46,8 @@ type OAuthProviderType struct {
 	oauthconfig   *oauth2.Config // the oauth2 configuration values of the sessionf or a provider
 	connectionURL *string        // The connection URL to a ghes instance
 	connectionID  uint           // The primary key of the connection that is used
+	accesstoken   *string        // The access token if oauth2 shall not be taken
+	accessname    *string        // The name with which to gain access
 	username      *string        // The name of the corresponding user
 	useremail     *string        // The E-Mail address of the corresponding user
 }
@@ -56,8 +58,9 @@ type OAuthConfig struct {
 }
 
 type AccessToken struct {
-	Token string
-	URL   string
+	Token string  // Either the oauth2 token or a PAT
+	Name  *string // if a PAT is used then the name is not nil
+	URL   string  // the URL to be used, only set if ghes is active
 }
 
 var sessionConfig = make(map[string]OAuthConfig)
@@ -291,6 +294,8 @@ func Login(c *gin.Context) {
 			oauthconfig:   config,
 			connectionURL: connection.URL,
 			connectionID:  connection.ID,
+			accesstoken:   connection.AccessToken,
+			accessname:    connection.AccessName,
 		}
 	}
 	// copy structure to provide an answer
@@ -408,7 +413,7 @@ func LoginProvider(c *gin.Context) {
 	config, exists := sessionConfig[sessionID].config[OAuthProvider(provider)]
 	oauthConfigMutex.Unlock()
 
-	// log.Printf("oauthConfigMap: %v", sessionConfig)
+	// log.Printf("LoginProvider config: %+v", config)
 
 	if !exists {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "No OAuth2 config found for this session"})
@@ -616,7 +621,7 @@ func GetToken(sessionID string) (map[OAuthProvider]AccessToken, error) {
 		oauthConfigMutex.Unlock()
 		return nil, fmt.Errorf("the session %s is not known", sessionID)
 	}
-	// log.Printf("sessionID=%s, sessionConfig=%v", sessionID, result)
+	// log.Printf("sessionID=%s, sessionConfig=%+v", sessionID, result)
 	at := make(map[OAuthProvider]AccessToken)
 
 	for key, value := range result.config {
@@ -646,7 +651,7 @@ func GetToken(sessionID string) (map[OAuthProvider]AccessToken, error) {
 		}
 	}
 	oauthConfigMutex.Unlock()
-	// log.Printf("AccessToken=%v", at)
+	// log.Printf("AccessToken=%+v", at)
 	return at, nil
 }
 
