@@ -6,3 +6,8 @@ type PageInfo struct {
 	EndCursor       string `json:"endCursor"`
 	StartCursor     string `json:"startCursor"`
 }
+
+type PageInfoNext struct {
+	HasPreviousPage bool `json:"hasPreviousPage"`
+	HasNextPage     bool `json:"hasNextPage"`
+}

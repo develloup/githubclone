@@ -4,6 +4,11 @@ type OAuthRepositoryNode = {
   name: string;
   description: string;
   url: string;
+  hasDiscussionsEnabled: boolean;
+  hasIssuesEnabled: boolean;
+  hasProjectsEnabled: boolean;
+  hasSponsorshipsEnabled: boolean;
+  hasWikiEnabled: boolean;
   isArchived: boolean;
   isPrivate: boolean;
   isFork: boolean;
@@ -127,30 +132,39 @@ type RepositoryDefaultBranchRef = {
   name: string;
 };
 
+type RepositoryParent = {
+    nameWithOwner: string;
+    url: string;
+    defaultBranchRef: RepositoryDefaultBranchRef;
+}
+
 type ExtendedRepository = {
-  name: string;
+  branches: RepositoryBranches;
+  createdAt: string;
+  defaultBranchRef: RepositoryDefaultBranchRef;
+  deployments: RepositoryDeployments;
   description: string;
-  url: string;
+  forkCount: number;
   isPrivate: boolean;
   isFork: boolean;
   isArchived:boolean;
-  Parent?: {
-    nameWithOwner: string;
-    url: string;
-  } | null;
-  createdAt: string;
+  hasDiscussionsEnabled: boolean;
+  hasIssuesEnabled: boolean;
+  hasProjectsEnabled: boolean;
+  hasSponsorshipsEnabled: boolean;
+  hasWikiEnabled: boolean;
+  homepageUrl: string;
+  languages: RepositoryLanguages;
+  licenseInfo: RepositoryLicenseInfo | null;
+  name: string;
+  owner: RepositoryOwner;
+  parent?: RepositoryParent | null;
   updatedAt: string;
   pushedAt: string;
-  stargazerCount: number;
-  forkCount: number;
-  owner: RepositoryOwner;
-  languages: RepositoryLanguages;
-  defaultBranchRef: RepositoryDefaultBranchRef;
-  branches: RepositoryBranches;
   tags: RepositoryTags;
+  stargazerCount: number;
   releases: RepositoryReleases;
-  deployments: RepositoryDeployments;
-  licenseInfo: RepositoryLicenseInfo | null;
+  url: string;
   watchers: RepositoryWatchers;
 };
 
@@ -177,6 +191,8 @@ type RepositoryContents = {
     object: {
       entries: RepositoryEntry[];
     } | null;
+    commit: string;
+    path: string;
   } | null;
 };
 
@@ -246,6 +262,6 @@ type ProviderRepositoryFileContentsMap = {
 
 export type { OAuthRepositories, OAuthRepositoryNode, OAuthPageInfo };
 export type { ExtendedRepository, RepositoryOwner, RepositoryEntry, RepositoryLanguage, RepositoryLanguageEdge, RepositoryDefaultBranchRef, OAuthRepository };
-export type { OAuthRepositoryBranchCommit }
+export type { OAuthRepositoryBranchCommit, RepositoryParent }
 export type { RepositoryContents, OAuthRepositoryContents, RepositoryCollaborators, RepositoryCollaboratorNode, RepositoryCommitTarget };
 export type { RepositoryFile, ProviderRepositoryFileContentsMap, RepositoryLicenseInfo, RepositoryReleases, RepositoryDeployments, RepositoryLanguages };

@@ -16,10 +16,10 @@ export function RepositoryFacts({
     forks
 }: RepositoryFactsProps) {
     return (
-        <div className="space-y-2 pt-1 text-sm text-muted-foreground">
+        <>
             <Link
                 href={`${currentPath}/activity`}
-                className="flex items-center gap-2 hover:underline text-primary"
+                className="flex items-center gap-2 hover:underline"
             >
                 <ActivityIcon className="w-4 h-4" />
                 Activity
@@ -29,7 +29,7 @@ export function RepositoryFacts({
                 href={`${currentPath}/stargazer`}
                 className="flex items-center gap-2 hover:underline"
             >
-                <StarIcon className="w-4 h-4 text-yellow-500" />
+                <StarIcon className="w-4 h-4" />
                 {formatNumber(stargazers)} {stargazers === 1 ? "Star" : "Stars"}
             </Link>
 
@@ -48,6 +48,6 @@ export function RepositoryFacts({
                 <ForkIcon className="w-4 h-4" />
                 {formatNumber(forks)} {forks === 1 ? "Fork" : "Forks"}
             </Link>
-        </div>
+        </>
     )
 }

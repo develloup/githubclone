@@ -15,6 +15,10 @@ type CacheFacade struct {
 	GitHubRepositoryContributorCache        *cache.TypedCache[github.RepositoryContributor]
 	GitHubFileCache                         *cache.TypedCache[github.GitHubFile]
 	GitHubRepositoryTreeCommit              *cache.TypedCache[github.RepositoryTreeCommit]
+	GitHubRepositoryBranches                *cache.TypedCache[github.RepositoryBranchInfo]
+	GitHubRepositoryCommits                 *cache.TypedCache[github.RepositoryCommits]
+	GitHubRepositoryIssues                  *cache.TypedCache[github.RepositoryIssues]
+	GitHubRepositoryPullRequests            *cache.TypedCache[github.RepositoryPullRequests]
 }
 
 func newTypedCache[T any](ctx context.Context, backend cache.CacheBackend, name string, persist bool, ttl time.Duration) *cache.TypedCache[T] {
@@ -30,52 +34,9 @@ func NewCacheFacade(ctx context.Context, backend cache.CacheBackend) *CacheFacad
 		GitHubRepositoryContributorCache:        newTypedCache[github.RepositoryContributor](ctx, backend, "githubrepositorycontributor", true, 20*time.Minute),
 		GitHubFileCache:                         newTypedCache[github.GitHubFile](ctx, backend, "githubfile", true, 20*time.Minute),
 		GitHubRepositoryTreeCommit:              newTypedCache[github.RepositoryTreeCommit](ctx, backend, "githubrepositorytreecommit", true, 20*time.Minute),
+		GitHubRepositoryBranches:                newTypedCache[github.RepositoryBranchInfo](ctx, backend, "githubrepositorybranches", true, 20*time.Minute),
+		GitHubRepositoryCommits:                 newTypedCache[github.RepositoryCommits](ctx, backend, "githubrepositorycommits", true, 20*time.Minute),
+		GitHubRepositoryIssues:                  newTypedCache[github.RepositoryIssues](ctx, backend, "githubrepositoryissues", true, 20*time.Minute),
+		GitHubRepositoryPullRequests:            newTypedCache[github.RepositoryPullRequests](ctx, backend, "githubrepositorypullrequests", true, 20*time.Minute),
 	}
 }
-
-// func NewCacheFacade(ctx context.Context, backend cache.CacheBackend) *CacheFacade {
-// 	return &CacheFacade{
-// 		ConfigValueCache: cache.NewTypedCache[ConfigurationValue](
-// 			ctx,
-// 			backend,
-// 			"config",
-// 			true,
-// 			cache.FixedTTL{Duration: 5 * time.Minute},
-// 		),
-// 		GitHubRepositoriesOfViewerCache: cache.NewTypedCache[github.GitHubRepositoriesOfViewer](
-// 			ctx,
-// 			backend,
-// 			"githubrepositoriesofviewer",
-// 			true,
-// 			cache.FixedTTL{Duration: 10 * time.Minute},
-// 		),
-// 		GitHubRepositoryNodeWithAttributesCache: cache.NewTypedCache[github.RepositoryNodeWithAttributes](
-// 			ctx,
-// 			backend,
-// 			"githubrepositorynodewithattributes",
-// 			true,
-// 			cache.FixedTTL{Duration: 10 * time.Minute},
-// 		),
-// 		GitHubRepositoryBranchCommitCache: cache.NewTypedCache[github.RepositoryBranchCommit](
-// 			ctx,
-// 			backend,
-// 			"githubrepositorybranchcommit",
-// 			true,
-// 			cache.FixedTTL{Duration: 10 * time.Minute},
-// 		),
-// 		GitHubRepositoryContributorCache: cache.NewTypedCache[github.RepositoryContributor](
-// 			ctx,
-// 			backend,
-// 			"githubrepositorycontributor",
-// 			true,
-// 			cache.FixedTTL{Duration: 20 * time.Minute},
-// 		),
-// 		GitHubFileCache: cache.NewTypedCache[github.GitHubFile](
-// 			ctx,
-// 			backend,
-// 			"githubrepositorycontributor",
-// 			true,
-// 			cache.FixedTTL{Duration: 20 * time.Minute},
-// 		),
-// 	}
-// }

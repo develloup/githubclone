@@ -22,21 +22,28 @@ type GitHubRepositoriesOfViewer struct {
 }
 
 type RepositoryNode struct {
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	URL         string `json:"url"`
-	IsArchived  bool   `json:"isArchived"`
-	IsPrivate   bool   `json:"isPrivate"`
-	IsFork      bool   `json:"isFork"`
-	Parent      *struct {
-		NameWithOwner string `json:"nameWithOwner"`
-		URL           string `json:"url"`
-	}
-	CreatedAt      string `json:"createdAt"`
-	UpdatedAt      string `json:"updatedAt"`
+	CreatedAt              string `json:"createdAt"`
+	Description            string `json:"description"`
+	ForkCount              int    `json:"forkCount"`
+	HasDiscussionsEnabled  bool   `json:"hasDiscussionsEnabled"`
+	HasIssuesEnabled       bool   `json:"hasIssuesEnabled"`
+	HasProjectsEnabled     bool   `json:"hasProjectsEnabled"`
+	HasSponsorshipsEnabled bool   `json:"hasSponsorshipsEnabled"`
+	HasWikiEnabled         bool   `json:"hasWikiEnabled"`
+	IsArchived             bool   `json:"isArchived"`
+	IsPrivate              bool   `json:"isPrivate"`
+	IsFork                 bool   `json:"isFork"`
+	HomepageURL            string `json:"homepageUrl"`
+	Name                   string `json:"name"`
+	Parent                 *struct {
+		NameWithOwner    string                  `json:"nameWithOwner"`
+		URL              string                  `json:"url"`
+		DefaultBranchRef RepositoryDefaultBranch `json:"defaultBranchRef"`
+	} `json:"parent"`
 	PushedAt       string `json:"pushedAt"`
 	StargazerCount int    `json:"stargazerCount"`
-	ForkCount      int    `json:"forkCount"`
+	UpdatedAt      string `json:"updatedAt"`
+	URL            string `json:"url"`
 }
 
 type RepositoryOwner struct {
@@ -173,6 +180,8 @@ type RepositoryTreeCommit struct {
 			Object struct {
 				Entries []RepositoryEntryTreeCommit `json:"entries"`
 			} `json:"object"`
+			Commit string `json:"commit"`
+			Path   string `json:"path"`
 		} `json:"repository"`
 	} `json:"data"`
 	Partial bool `json:"partial"`
@@ -270,12 +279,22 @@ var GithubRepositoryQuery string = `query GetRepository(
     name
     description
     url
+    hasDiscussionsEnabled
+    hasIssuesEnabled
+    hasProjectsEnabled
+    hasSponsorshipsEnabled
+    hasWikiEnabled
+    homepageUrl
     isArchived
     isPrivate
     isFork
+    homepageUrl
     parent {
       nameWithOwner
       url
+      defaultBranchRef {
+        name
+      }
     }
     createdAt
     updatedAt
@@ -368,50 +387,6 @@ var GithubRepositoryContentsQuery string = `query GetRepositoryContents(
     }
   }
 `
-
-// var GithubRepositoryBranches string = `query GetRepositoryBranches(
-//   $owner: String!,
-//   $name: String!
-//   $first: Int,
-//   $after: String,
-//   $last: Int,
-//   $before: String,
-// ) {
-//   repository(owner: $owner, name: $name) {
-//     refs(
-//       refPrefix: "refs/heads/",
-//       first: $first,
-//       after: $after,
-//       last: $last,
-//       before: $before
-//     ) {
-//       totalCount
-//       pageInfo {
-//         hasNextPage
-//         hasPreviousPage
-//         startCursor
-//         endCursor
-//       }
-//       nodes {
-//         name
-//         target {
-//           ... on Commit {
-//             committedDate
-//             author {
-//               user {
-//                 login
-//               }
-//             }
-//           }
-//         }
-//       }
-//     }
-//     viewer {
-//       login
-//     }
-//   }
-// }
-// `
 
 // The `expression` parameter in the GraphQL query refers to a Git reference name.
 // It can be one of the following:

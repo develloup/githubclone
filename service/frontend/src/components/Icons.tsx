@@ -15,8 +15,6 @@ const ActivityIcon = ({ className = "", width = 24, height = 24 }) => (
   </svg>
 );
 
-
-
 const ArrowUpIcon = ({ className = "", width = 24, height = 24 }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
@@ -32,7 +30,6 @@ const ArrowUpIcon = ({ className = "", width = 24, height = 24 }) => (
     />
   </svg>
 );
-
 
 const ArrowUpThinIcon = ({ className = "", width = 24, height = 24 }) => (
   <svg
@@ -57,6 +54,25 @@ const BalanceIcon = ({ className = "", width = 24, height = 24 }) => (
   </svg>
 );
 
+const BrowseIcon = ({ className = "", width = 24, height = 24 }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={width}
+    height={height}
+    viewBox="0 0 21 21"
+    className={className}
+    fill="none"
+    stroke="#000000"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <g transform="translate(7 6)">
+      <path d="M4.5 8.5l4-4-4-4" />
+      <path d="M4.5 8.5l4-4-4-4" />
+    </g>
+  </svg>
+)
+
 const BulletListIcon = ({ className = "", width = 24, height = 24 }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
@@ -79,10 +95,41 @@ const BulletListIcon = ({ className = "", width = 24, height = 24 }) => (
   </svg>
 );
 
-
 const CheckIcon = ({ className = "", width = 24, height = 24 }) => (
   <svg width={width} height={height} fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" className={className}>
     <path d="M4 12.6111L8.92308 17.5L20 6.5" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" />
+  </svg>
+);
+
+const ChevronDownIcon = ({ className = "", width = 24, height = 24 }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={width}
+    height={height}
+    fill="none"
+    viewBox="0 -0.5 17 17"
+    className={className}
+  >
+    <path
+      d="M10.106 12.69c-0.581 0.58-1.522 0.58-2.104 0L1.561 6.246c-0.582-0.581-0.839-2.103 1-2.103h12.988c1.901 0 1.582 1.521 1 2.103l-6.443 6.444z"
+      fill="#434343"
+    />
+  </svg>
+);
+
+const ChevronRightIcon = ({ className = "", width = 24, height = 24 }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={width}
+    height={height}
+    viewBox="0 0 20 20"
+    fill="none"
+    className={className}
+  >
+    <path
+      d="M15.795 11.272l-8 5c-0.99907 0.6244-2.295-0.0938-2.295-1.272v-10c0-1.1782 1.2959-1.8964 2.295-1.272l8 5c0.94 0.5875 0.94 1.9565 0 2.544z"
+      fill="#000"
+    />
   </svg>
 );
 
@@ -133,6 +180,60 @@ const ContributingIcon = ({ className = "", width = 24, height = 24 }) => (
   </svg>
 );
 
+const CommitIcon = ({ className = "", width = 24, height = 24 }) => (
+  <svg
+    width={width}
+    height={height}
+    viewBox="0 0 32 32"
+    fill="currentColor"
+    xmlns="http://www.w3.org/2000/svg"
+    className={className}
+  >
+    <path d="M30,15H21.91A5.9925,5.9925,0,0,0,10.09,15H2v2h8.09A5.9925,5.9925,0,0,0,21.91,17H30ZM16,20a4,4,0,1,1,4-4A4.0045,4.0045,0,0,1,16,20Z" />
+    <rect width="32" height="32" fill="none" />
+  </svg>
+);
+
+const CopyIcon = ({ className = "", width = 24, height = 24 }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={width}
+    height={height}
+    viewBox="0 0 24 24"
+    fill="none"
+    className={className}
+  >
+    <path
+      fillRule="evenodd"
+      clipRule="evenodd"
+      d="M19.5 16.5L19.5 4.5L18.75 3.75H9L8.25 4.5L8.25 7.5L5.25 7.5L4.5 8.25V20.25L5.25 21H15L15.75 20.25V17.25H18.75L19.5 16.5ZM15.75 15.75L15.75 8.25L15 7.5L9.75 7.5V5.25L18 5.25V15.75H15.75ZM6 9L14.25 9L14.25 19.5L6 19.5L6 9Z"
+      fill="#080341"
+    />
+  </svg>
+);
+
+
+const DeleteIcon = ({ className = "", width = 24, height = 24 }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={width}
+    height={height}
+    viewBox="0 0 24 24"
+    fill="none"
+    className={className}
+  >
+    <g
+      stroke="#000"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="2"
+    >
+      <path d="M4 7h16" />
+      <path d="M6 10L7.701 19.358c.173 0.951.996 1.642 1.963 1.642h4.667c.967 0 1.796-.691 1.969-1.642L18 10" />
+      <path d="M9 5c0-1.104.895-2 2-2h2c1.105 0 2 .896 2 2v2H9V5z" />
+    </g>
+  </svg>
+);
 
 const DiscussionIcon = ({ className = "", width = 24, height = 24 }) => (
   <svg
@@ -153,6 +254,23 @@ const DiscussionIcon = ({ className = "", width = 24, height = 24 }) => (
 const DropDownIcon = ({ className = "", width = 24, height = 24 }) => (
   <svg xmlns="http://www.w3.org/2000/svg" width={width} height={height} viewBox="0 0 24 24" fill="none" className={className}>
     <path d="M11.808 14.77L8.0936 10.3126C7.65938 9.79159 8.02988 9.0005 8.70815 9.0005H15.2921C15.9703 9.0005 16.3409 9.79159 15.9067 10.3126L12.1923 14.77C12.0923 14.89 11.9081 14.89 11.808 14.77Z" fill="currentColor" />
+  </svg>
+);
+
+const EllipsisIcon = ({ className = "", width = 24, height = 24 }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={width}
+    height={height}
+    viewBox="0 0 24 24"
+    fill="none"
+    className={className}
+  >
+    <g fill="#000">
+      <path d="M12 13.75c0.9665 0 1.75-0.7835 1.75-1.75s-0.7835-1.75-1.75-1.75-1.75 0.7835-1.75 1.75 0.7835 1.75 1.75 1.75z" />
+      <path d="M19 13.75c0.9665 0 1.75-0.7835 1.75-1.75s-0.7835-1.75-1.75-1.75-1.75 0.7835-1.75 1.75 0.7835 1.75 1.75 1.75z" />
+      <path d="M5 13.75c0.9665 0 1.75-0.7835 1.75-1.75s-0.7835-1.75-1.75-1.75-1.75 0.7835-1.75 1.75 0.7835 1.75 1.75 1.75z" />
+    </g>
   </svg>
 );
 
@@ -399,6 +517,27 @@ const LicenseIcon = ({ className = "", width = 24, height = 24 }) => (
   </svg>
 );
 
+const LinkIcon = ({ className = "", width = 24, height = 24 }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={width}
+    height={height}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+  >
+    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+  </svg>
+);
+
+export default LinkIcon;
+
+
 const LocationIcon = ({ className = "", width = 24, height = 24 }) => (
   <svg width={width} height={height} fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" className={className}>
     <path d="M12 21c3.5-3.6 7-6.82 7-10.8 0-3.98-3.13-7.2-7-7.2s-7 3.22-7 7.2c0 3.98 3.5 7.2 7 10.8z"
@@ -454,6 +593,46 @@ const OverviewIcon = ({ className = "", width = 24, height = 24 }) => (
     />
   </svg>
 );
+
+const PanelLeftCloseIcon = ({ className = "", width = 24, height = 24 }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={width}
+    height={height}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+  >
+    <rect width="18" height="18" x="3" y="3" rx="2" />
+    <path d="M15 3v18" />
+    <path d="M10 15l-3-3 3-3" />
+  </svg>
+);
+
+const PanelRightCloseIcon = ({ className = "", width = 24, height = 24 }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={width}
+    height={height}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+  >
+    <rect width="18" height="18" x="3" y="3" rx="2" />
+    <path d="M9 3v18" />
+    <path d="M14 9l3 3-3 3" />
+  </svg>
+);
+
+
 
 const PencilIcon = ({ className = "", width = 24, height = 24 }) => (
   <svg
@@ -677,6 +856,12 @@ const UserIcon = ({ className = "", width = 24, height = 24 }) => (
 );
 
 
-export { ActivityIcon, ArrowUpIcon, ArrowUpThinIcon, BalanceIcon, BulletListIcon, CheckIcon, ClockIcon, CodeOfConductIcon, ContributingIcon, DiscussionIcon, DropDownIcon, EyeIcon, FileIcon, FolderCommitIcon, FolderIcon};
-export { ForkIcon, GistIcon, HistoryIcon, HomeIcon, IssuesIcon, LetterIcon, LicenseIcon, LocationIcon, MagnifierIcon, MenuIcon, NewIcon };
+export { ActivityIcon, ArrowUpIcon, ArrowUpThinIcon };
+export { BalanceIcon, BrowseIcon, BulletListIcon };
+export { CheckIcon, ChevronDownIcon, ChevronRightIcon, ClockIcon, CodeOfConductIcon, ContributingIcon, CommitIcon, CopyIcon };
+export { DeleteIcon, DiscussionIcon, DropDownIcon };
+export { EllipsisIcon, EyeIcon };
+export { FileIcon, FolderCommitIcon, FolderIcon, ForkIcon };
+export { GistIcon, HistoryIcon, HomeIcon, IssuesIcon, LetterIcon, LinkIcon, LicenseIcon, LocationIcon, MagnifierIcon, MenuIcon, NewIcon };
+export { PanelLeftCloseIcon, PanelRightCloseIcon };
 export { NotificationIcon, OverviewIcon, PencilIcon, PullRequestIcon, ProfileIcon, ProjectIcon, ReadmeIcon, RepositoryIcon, SecurityIcon, SettingIcon, SignInIcon, SignOutIcon, SmileyIcon, StarIcon, TagIcon, UserIcon };

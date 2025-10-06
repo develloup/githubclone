@@ -6,15 +6,17 @@ import { RepositoryInfo } from "./RepositoryHeader/RepositoryInfo"
 export type RepositoryHeaderProps = {
   repository: ExtendedRepository;
   provider: string;
+  currentPath: string
 }
 
-export function RepositoryHeader({ repository, provider }: RepositoryHeaderProps) {
+export function RepositoryHeader({ repository, provider, currentPath }: RepositoryHeaderProps) {
   // console.log("RepositoryHeader: repository=", repository)
   return (
     <div className="mb-4">
       <div className="flex items-center justify-between">
         <RepositoryInfo
           name={repository.name}
+          currentPath={currentPath}
           owner={repository.owner}
           isPrivate={repository.isPrivate}
           isArchived={repository.isArchived}
@@ -26,8 +28,8 @@ export function RepositoryHeader({ repository, provider }: RepositoryHeaderProps
         />
       </div>
 
-      {repository.isFork && repository.Parent && (
-        <RepositoryForkOriginInfo parent={repository.Parent} provider={provider} />
+      {repository.isFork && repository.parent && (
+        <RepositoryForkOriginInfo parent={repository.parent} provider={provider} />
       )}
     </div>
   )

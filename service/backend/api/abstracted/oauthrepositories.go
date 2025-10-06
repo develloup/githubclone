@@ -7,6 +7,7 @@ import (
 	"githubclone-backend/api/common"
 	"githubclone-backend/api/github"
 	"githubclone-backend/cachable"
+	"githubclone-backend/gitcache"
 	"githubclone-backend/utils"
 	"log"
 	"net/http"
@@ -65,7 +66,7 @@ func GetOAuthRepositories(c *gin.Context) {
 			}
 
 			if !found || githubData == nil {
-				log.Printf("Make graphql request for GetOAuthRepositories")
+				// log.Printf("Make graphql request for GetOAuthRepositories")
 				githubData, err = common.SendGraphQLQuery[github.GitHubRepositoriesOfViewer](
 					graphqlgithubprefix+endpoint+graphqlgithubpath,
 					github.GithubRepositoriesOfViewerQuery,
@@ -118,6 +119,8 @@ func GetOAuthRepository(c *gin.Context) {
 		cacheKey,
 		islog,
 	)
+	endpoint := fmt.Sprintf("%s/%s/%s", githuburl, owner, repo)
+	gitcache.TriggerClone(endpoint)
 }
 
 func GetOAuthRepositoryBranchCommit(c *gin.Context) {
@@ -263,7 +266,6 @@ func GetOAuthRepositoryContent(c *gin.Context) {
 	cacheKey := fmt.Sprintf("content:%s:%s:%s:%s:%s", provider, owner, name, path, ref)
 	facade := c.MustGet("cacheFacade").(*cachable.CacheFacade)
 
-	// Sonst → hol Daten und speichere
 	validParams := map[string]interface{}{
 		"owner": owner,
 		"name":  name,

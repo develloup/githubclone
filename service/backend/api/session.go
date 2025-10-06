@@ -20,6 +20,7 @@ import (
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/github"
 	"golang.org/x/oauth2/gitlab"
+	"gorm.io/gorm"
 )
 
 var baseURL = os.Getenv("BACKEND_URL")
@@ -31,7 +32,7 @@ type OAuthProvider string
 const (
 	Github OAuthProvider = "github"
 	Gitlab OAuthProvider = "gitlab"
-	GHES   OAuthProvider = "github_enterprise"
+	GHES   OAuthProvider = "ghes"
 )
 
 var (
@@ -45,6 +46,8 @@ type OAuthProviderType struct {
 	oauthconfig   *oauth2.Config // the oauth2 configuration values of the sessionf or a provider
 	connectionURL *string        // The connection URL to a ghes instance
 	connectionID  uint           // The primary key of the connection that is used
+	username      *string        // The name of the corresponding user
+	useremail     *string        // The E-Mail address of the corresponding user
 }
 
 type OAuthConfig struct {
@@ -92,6 +95,38 @@ func GenerateJWT(userID uint, tokens map[string]string) (string, error) {
 		return "", err
 	}
 	return tokenString, nil
+}
+
+func findConnectionsForUser(db *gorm.DB, userID uint) []models.ConnectionExtended {
+	var connections []models.ConnectionExtended
+
+	err := db.Table("user_connections").
+		Select(`connections.id,
+                connections.connection_name,
+                connections.type,
+                connections.url,
+                connections.client_id,
+                connections.client_secret,
+                connections.created_at,
+                connections.updated_at,
+                connections.deleted_at,
+                connections.description,
+                connections.deactivated,
+                user_connections.access_token,
+				user_connections.access_name`).
+		Joins("JOIN connections ON connections.id = user_connections.connection_id").
+		Where("user_connections.user_id = ?", userID).
+		Scan(&connections).Error
+
+	if err != nil {
+		connections = []models.ConnectionExtended{}
+	}
+	log.Printf("UserConnections=")
+	for i, conn := range connections {
+		log.Printf("Connection #%d:", i)
+		log.Printf("%+v", conn)
+	}
+	return connections
 }
 
 func getOAuth2Config(clientID, clientSecret string, serviceType OAuthProvider, ghesURL *string) (*oauth2.Config, error) {
@@ -157,10 +192,7 @@ func RestoreLogin(facade *cachable.CacheFacade, session models.Session) {
 		return
 	}
 
-	var userConnections []models.Connection
-	if err := db.DB.Model(&user).Association("Connections").Find(&userConnections); err != nil {
-		userConnections = []models.Connection{}
-	}
+	userConnections := findConnectionsForUser(db.DB, user.ID)
 
 	oauthConfigMutex.Lock()
 	sessionID := session.ID
@@ -232,10 +264,7 @@ func Login(c *gin.Context) {
 		return
 	}
 
-	var userConnections []models.Connection
-	if err := db.DB.Model(&user).Association("Connections").Find(&userConnections); err != nil {
-		userConnections = []models.Connection{}
-	}
+	userConnections := findConnectionsForUser(db.DB, user.ID)
 
 	oauthConfigMutex.Lock()
 	sessionID := uuid.New().String()
@@ -319,6 +348,51 @@ func Logout(c *gin.Context) {
 		log.Printf("Could not delete session: %s", sessionID)
 	}
 	c.JSON(http.StatusOK, gin.H{"message": "Logged out"})
+}
+
+func UpdateConnectionsInSession(c *gin.Context) {
+	sessionID, err := c.Cookie("session_id")
+	if err != nil || sessionID == "" {
+		return
+	}
+	oauthConfigMutex.Lock()
+	result, exists := sessionConfig[sessionID]
+	if !exists {
+		oauthConfigMutex.Unlock()
+		return
+	}
+	loggedinuser := make(map[string]string)
+	for key, value := range result.user {
+		loggedinuser[key] = value
+	}
+	var user models.User
+	if err := db.DB.Where("username = ?", loggedinuser["username"]).First(&user).Error; err != nil {
+		oauthConfigMutex.Unlock()
+		return
+	}
+
+	userConnections := findConnectionsForUser(db.DB, user.ID)
+
+	for _, connection := range userConnections {
+		config, err := getOAuth2Config(connection.ClientID, connection.ClientSecret, OAuthProvider(connection.Type), connection.URL)
+		if err != nil {
+			oauthConfigMutex.Unlock()
+			return
+		}
+		sessionConfig[sessionID].config[OAuthProvider(connection.Type)] = OAuthProviderType{
+			token:         nil,
+			url:           fmt.Sprintf("%s/api/login/%s?state=%s", internBaseURL, connection.Type, sessionID),
+			oauthconfig:   config,
+			connectionURL: connection.URL,
+			connectionID:  connection.ID,
+		}
+	}
+	// copy structure to provide an answer
+	loginURLs := make(map[string]string)
+	for key, value := range sessionConfig[sessionID].config {
+		loginURLs[string(key)] = value.url
+	}
+	oauthConfigMutex.Unlock()
 }
 
 func LoginProvider(c *gin.Context) {
@@ -574,6 +648,41 @@ func GetToken(sessionID string) (map[OAuthProvider]AccessToken, error) {
 	oauthConfigMutex.Unlock()
 	// log.Printf("AccessToken=%v", at)
 	return at, nil
+}
+
+func SetOAuthUser(sessionID string, provider OAuthProvider, username string, useremail string) error {
+	// log.Printf("SetOAuthUser1: %s, %s, %s, %s", sessionID, string(provider), username, useremail)
+	oauthConfigMutex.Lock()
+	defer oauthConfigMutex.Unlock()
+	result, exists := sessionConfig[sessionID]
+	if !exists {
+		return fmt.Errorf("the session %s is not known", sessionID)
+	}
+	config := result.config[provider]
+	config.username = &username
+	config.useremail = &useremail
+	result.config[provider] = config
+	// log.Printf("SetOAuthUser2: %s, %s, %s", string(provider), username, useremail)
+	return nil
+}
+
+func GetOAuthUser(sessionID string, provider OAuthProvider) (string, string, error) {
+	oauthConfigMutex.Lock()
+	defer oauthConfigMutex.Unlock()
+	// log.Printf("GetOAuthUser1: %s, %s", sessionID, string(provider))
+	result, exists := sessionConfig[sessionID]
+	if !exists {
+		return "", "", fmt.Errorf("the session %s is not known", sessionID)
+	}
+	config, exists := result.config[provider]
+	if !exists {
+		return "", "", fmt.Errorf("the session %s is not known", sessionID)
+	}
+	// log.Printf("GetOAuthUser2: %v, %v", config.username, config.useremail)
+	if config.username == nil || config.useremail == nil {
+		return "", "", fmt.Errorf("the user is not yet set")
+	}
+	return *config.username, *config.useremail, nil
 }
 
 func SessionRoutes(r *gin.Engine) {

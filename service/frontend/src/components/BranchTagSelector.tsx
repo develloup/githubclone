@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import Link from "next/link";
+import { decodeAndEncodeCommitPath } from "@/lib/utils";
 
 type BranchTagSelectorProps = {
     selected: string;
@@ -28,8 +29,13 @@ type BranchTagSelectorProps = {
     totalBranches?: number; // optional für Show-all-Check
     totalTags?: number;
     curPath: string;
+    basepath: string;
+    path: string;
+    contenttype: string;
 };
 
+
+// TODO: curPath should be replaced by basePath and path
 export function BranchTagSelector({
     selected,
     onSelect,
@@ -38,29 +44,38 @@ export function BranchTagSelector({
     tags,
     totalBranches,
     totalTags,
-    curPath
+    curPath,
+    basepath,
+    path,
+    contenttype
 }: BranchTagSelectorProps) {
     const [open, setOpen] = useState(false);
     const [activeTab, setActiveTab] = useState("branches");
 
     const hasMoreBranches = totalBranches && totalBranches > branches.length;
     const hasTags = tags.length > 0;
+    const pathPrefix = path ? "/" + path : "";
 
-    const renderList = (items: string[], type: "branch" | "tag") => (
+    const renderList = (items: string[], type: "branch" | "tag" | "tree") => (
         <CommandList>
-            {items.map((item) => (
-                <Link
-                    key={`${type}:${item}`}
-                    href={`${curPath}/${type}/${encodeURIComponent(item)}`}
-                    className="block px-2 py-1.5 hover:bg-accent rounded-sm text-sm"
-                    onClick={() => setOpen(false)}
-                >
-                    <div className="flex items-center justify-between">
-                        <span>{item}</span>
-                        {selected === item && <Check className="w-4 h-4 text-primary" />}
-                    </div>
-                </Link>
-            ))}
+            {items.map((item) => {
+                const rawHref = `${basepath}/${type}/${item}${pathPrefix}`;
+                const encodedHref = decodeAndEncodeCommitPath(rawHref);
+
+                return (
+                    <Link
+                        key={`${type}:${item}`}
+                        href={encodedHref}
+                        className="block px-2 py-1.5 hover:bg-accent rounded-sm text-sm"
+                        onClick={() => setOpen(false)}
+                    >
+                        <div className="flex items-center justify-between">
+                            <span>{item}</span>
+                            {selected === item && <Check className="w-4 h-4 text-primary" />}
+                        </div>
+                    </Link>
+                );
+            })}
         </CommandList>
     );
     return (
@@ -86,7 +101,7 @@ export function BranchTagSelector({
                         <TabsContent value="branches">
                             {renderList(
                                 [defaultBranch, ...branches.filter((b) => b !== defaultBranch)],
-                                "branch"
+                                "tree"
                             )}
                             {hasMoreBranches && (
                                 <div className="px-3 py-2 text-xs text-muted-foreground">
@@ -108,7 +123,7 @@ export function BranchTagSelector({
                                     No tags available
                                 </div>
                             )}
-                            {hasTags && renderList(tags, "tag")}
+                            {hasTags && renderList(tags, "tree")}
                             <div className="px-3 py-2 text-xs text-muted-foreground">
                                 <Link href={`${curPath}/tags`} className="hover:underline">
                                     Show all tags

@@ -1,9 +1,6 @@
 "use client";
 
-import { useParams, useSearchParams, usePathname, useRouter, notFound } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
-import { detectStandardFilesFromEntries, FileDetectionWithKey } from "@/lib/detectStandardFiles";
-import { decodeBase64, findFirstIncompleteEntryName, mergeCommitMetaIntoEntriesMutating, parseGitmodules } from "@/lib/utils";
+import { useParams, useSearchParams, usePathname, useRouter } from "next/navigation";
 import { RepositoryHeader } from "@/components/RepositoryMain/RepositoryHeader";
 import { RepositoryRight } from "@/components/RepositoryMain/RepositoryRight";
 import { RepositoryTableHeader } from "@/components/RepositoryMain/RepositoryTableHeader";
@@ -11,74 +8,10 @@ import { RepositoryTable } from "@/components/RepositoryMain/RepositoryTable";
 import { RepositoryFile } from "@/components/RepositoryMain/RepositoryFile";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useRepository } from "@/hooks/repositoryData/useRepository";
-import { useRepositoryContents } from "@/hooks/repositoryData/useRepositoryContent";
-import { useContributors } from "@/hooks/repositoryData/useContributors";
-import { useBranchCommits } from "@/hooks/repositoryData/useBranchCommits";
-import { useGitmodules } from "@/hooks/repositoryData/useGitmodules";
-import { useRepositoryContentsPartial } from '@/hooks/repositoryData/useRepositoryContent';
-import { RepositoryEntry } from "@/types/typesRepository";
-
-
-function useRepositoryCommitLoader(
-  provider: string,
-  username: string,
-  reponame: string,
-  branch: string,
-  initialEntries: RepositoryEntry[],
-  chunkSize: number = 40
-) {
-  const [entries, setEntries] = useState(initialEntries)
-  const [startname, setStartname] = useState<string | undefined | null>()
-
-  console.log("startname: ", startname);
-
-  useEffect(() => {
-    if (!initialEntries || initialEntries.length === 0) return
-
-    setEntries(initialEntries)
-
-    const startname = findFirstIncompleteEntryName(initialEntries)
-    console.log("Initial startname set to:", startname)
-    setStartname(startname)
-  }, [initialEntries])
-
-  const { data, isFetching } = useRepositoryContentsPartial(
-    provider,
-    username,
-    reponame,
-    branch,
-    startname,
-    chunkSize
-  )
-
-  console.log("data: ", data);
-
-  useEffect(() => {
-    console.log("1data:  ", data);
-    console.log("1start: ", startname);
-    if (!data || !startname) return
-
-    const enriched = data.data.repository?.object?.entries ?? []
-
-    // Patch commit info into current entries
-    mergeCommitMetaIntoEntriesMutating(entries, enriched)
-
-    // Trigger re-render
-    setEntries([...entries])
-
-    // Recalculate missing commit info
-    const nextStart = findFirstIncompleteEntryName(entries)
-    console.log("next incomplete entry: ", nextStart);
-    setStartname(nextStart)
-  }, [data, entries, startname])
-
-  return {
-    entries,
-    isLoading: isFetching,
-    hasIncomplete: !!startname
-  }
-}
+import { RepositoryCommitInfo } from "@/components/RepositoryMain/RepositoryCommitInfo";
+import { useRepositoryViewLogic } from "@/hooks/repositoryData/useRepositoryViewLogic";
+import { useDetectedFiles } from "@/hooks/repositoryData/useDetectedFiles";
+import { decodeAndEncodeCommitPath } from "@/lib/utils";
 
 export default function RepositoryPage() {
   const { provider, username, reponame } = useParams() as {
@@ -90,120 +23,44 @@ export default function RepositoryPage() {
   const currentPath = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const activeTab = searchParams.get("tab") ?? "readme-ov-file";
-
-  const { data: repository, isLoading: loadingRepo, error: errorRepo } =
-    useRepository(provider, username, reponame);
-
-  const branch = repository?.data.repository.defaultBranchRef.name;
+  const basepath = "/repositories/" + provider + "/" + username + "/" + reponame;
 
   const {
-    data: repositoryContent,
-    isLoading: loadingContent,
-    error: errorContent,
-  } = useRepositoryContents(provider, username, reponame, branch);
-
-  if (errorContent || !repositoryContent?.data?.repository) {
-    notFound()
-  }
-
-  const {
-    data: contributors,
-    isLoading: loadingContributors,
-  } = useContributors(provider, username, reponame, !!branch);
-
-  const {
-    data: branchCommits,
-    isLoading: loadingCommits,
-  } = useBranchCommits(provider, username, reponame, branch);
-
-  const hasGitmodules = repositoryContent?.data?.repository?.object?.entries?.some(
-    (e) => e.name === ".gitmodules"
-  );
-
-  const { data: gitmodulesRaw } = useGitmodules(
-    provider,
-    username,
-    reponame,
-    branch,
-    hasGitmodules
-  );
-
-  const submodules = useMemo(() => {
-    // console.log("gitmodulesRaw: ", gitmodulesRaw);
-    if (!gitmodulesRaw) return {};
-    try {
-      const decoded = decodeBase64(gitmodulesRaw);
-      return parseGitmodules(decoded);
-    } catch (err) {
-      console.warn("Error during parsing of .gitmodules:", err);
-      return {};
-    }
-  }, [gitmodulesRaw]);
-
-  const initialEntries = useMemo(() => {
-    return repositoryContent?.data?.repository?.object?.entries ?? [];
-  }, [repositoryContent]);
-
-  const detectedFiles = useMemo(() => {
-    if (initialEntries.length === 0) return [];
-    return detectStandardFilesFromEntries(initialEntries);
-  }, [initialEntries]);
-
-  const tabList: FileDetectionWithKey[] =
-    detectedFiles.length > 0
-      ? detectedFiles.map(({ category, filename }) => ({
-          key: `${category}-ov-file`,
-          label: filename,
-          category,
-          filename,
-        }))
-      : [
-          {
-            key: "readme-ov-file",
-            label: "README.md",
-            category: "readme",
-            filename: "README.md",
-          },
-        ];
-
-  const activeFile =
-    tabList.find((f) => f.key === activeTab) ?? tabList[0];
-  const fileHref = `${currentPath}/edit/${branch}/${encodeURIComponent(
-    activeFile.filename
-  )}`;
-
-  useEffect(() => {
-    const el = document.getElementById(activeTab);
-    if (!el) return;
-
-    const rect = el.getBoundingClientRect();
-    const isVisible =
-      rect.top >= 0 &&
-      rect.bottom <= (window.innerHeight || document.documentElement.clientHeight);
-
-    if (!isVisible) {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-  }, [activeTab]);
-
-
-  const {
-    entries,
-    isLoading: isEnriching,
-    hasIncomplete
-  } = useRepositoryCommitLoader(
-    provider,
-    username,
-    reponame,
-    branch!,
+    repository,
     initialEntries,
-    40
-  )
+    branch,
+    path,
+    loadingRepo,
+    errorRepo,
+    parentOwner,
+    parentRepo,
+    parentBranch,
+    submodules,
+    contributors,
+    forkContent,
+    branchCommits,
+  } = useRepositoryViewLogic({
+    provider,
+    username,
+    reponame
+  });
+
+  const {
+    activeTab,
+    tabList,
+    activeFile,
+    fileHref,
+    detectedFiles,
+  } = useDetectedFiles({
+    branch,
+    initialEntries,
+    currentPath,
+    searchParams
+  });
 
   if (loadingRepo || errorRepo || !repository || !branch) {
     return (
-      <div className="max-w-[1080px] mx-auto p-6 space-y-6 mt-8">
+      <div className="max-w-[1280px] mx-auto p-6 space-y-6 mt-12">
         {/* Skeleton for header and table */}
         <div className="flex items-center justify-between">
           <Skeleton className="h-10 w-10 rounded-full" />
@@ -225,37 +82,49 @@ export default function RepositoryPage() {
   }
 
   return (
-    <div className="max-w-[1080px] mx-auto p-6 space-y-6 mt-8">
+    <div className="max-w-[1280px] mx-auto p-6 space-y-6 mt-12">
       {/* Header */}
       <RepositoryHeader
         repository={repository.data.repository}
         provider={provider}
+        currentPath={currentPath}
       />
 
       <Separator />
 
       <div className="flex space-x-6">
         {/* Left Column */}
-        <div className="w-[80%] space-y-4">
+        <div className="w-[75%] space-y-4">
           <RepositoryTableHeader
             repository={repository.data.repository}
             currentPath={currentPath}
-            onRefSelect={(type, name) =>
-              router.push(`/${type}/${encodeURIComponent(name)}`)
-            }
+            onRefSelect={(type, name) => {
+              const rawPath = `/${type}/${name}`;
+              const encodedPath = decodeAndEncodeCommitPath(rawPath);
+              router.push(encodedPath);
+            }}
+            basepath={basepath}
           />
-
+          <RepositoryCommitInfo
+            forkContent={forkContent}
+            currentPath={currentPath}
+            repository={repository}
+            parentOwner={parentOwner}
+            parentRepo={parentRepo}
+            parentBranch={parentBranch}
+            branch={branch}
+          />
           <RepositoryTable
             commit={
               branchCommits?.data?.repository?.ref?.target &&
-              "oid" in branchCommits.data.repository.ref.target
+                "oid" in branchCommits.data.repository.ref.target
                 ? branchCommits.data.repository.ref.target
                 : undefined
             }
             entries={initialEntries}
             submodules={submodules}
             provider={provider}
-            defbranch={branch}
+            branch={branch}
             currentPath={currentPath}
           />
 
@@ -275,7 +144,7 @@ export default function RepositoryPage() {
         </div>
 
         {/* Right Column */}
-        <div className="w-[20%] space-y-4">
+        <div className="w-[25%] space-y-4">
           <RepositoryRight
             repository={repository.data.repository}
             contributors={contributors}

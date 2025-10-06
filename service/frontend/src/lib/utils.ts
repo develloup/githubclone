@@ -1,5 +1,6 @@
 import { RepositoryContents, RepositoryEntry } from "@/types/typesRepository";
 import { clsx, type ClassValue } from "clsx"
+import { encode } from "punycode";
 import { twMerge } from "tailwind-merge"
 
 
@@ -232,4 +233,79 @@ export function mergeCommitMetaIntoEntriesMutating(
       entry.committedDate = patch.committedDate
     }
   }
+}
+
+/**
+ * Takes a current path like "/repositories/releases" and returns
+ * a new path by replacing the last segment with a new one.
+ *
+ * @param path - The existing full path
+ * @param next - The new segment to append (replacing the last one)
+ * @returns A new path with the last segment replaced
+ */
+export function buildPathFromParent(path: string, next: string) {
+  return `${getParentPath(path)}/${next}`;
+}
+
+/**
+ * Returns the parent path by removing the last segment.
+ *
+ * Example:
+ *  "/repositories/releases" => "/repositories"
+ *  "/orgs/acme/repos/my-repo" => "/orgs/acme/repos"
+ *
+ * @param path - Full path as a string
+ * @returns Parent path without the last segment
+ */
+export function getParentPath(path: string): string {
+  // Remove trailing slash (if present)
+  const trimmedPath = path.replace(/\/$/, "");
+
+  // Split path into segments
+  const segments = trimmedPath.split("/");
+
+  // Remove the last segment
+  const parentSegments = segments.slice(0, -1);
+
+  // Join back into a string
+  return parentSegments.join("/");
+}
+
+
+export function buildFullUrl(relativePath: string): string {
+  if (typeof window === "undefined") return relativePath; // Fallback for SSR
+  return `${window.location.origin}/${relativePath.replace(/^\/?/, "")}`;
+}
+
+
+export function encodeCommitPath(input: string): string {
+  // Step1: remove special characters like umlauts
+  const normalized = input
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+
+  // Step2: keep allowed character, mark others
+  const cleaned = normalized.replace(/[^a-zA-Z0-9\[\]\-_.~/]/g, (char) => {
+    return encodeURI(char);
+  });
+
+  // Step3: reduce doubly hyphens (optional)
+  return cleaned.replace(/-+/g, "-").replace(/^-+|-+$/g, "");
+}
+
+export function decodeCommitPath(input: string): string {
+  return input.replace(/%[0-9A-Fa-f]{2}/g, (match) => {
+    const decoded = decodeURIComponent(match);
+    if (/^[a-zA-Z0-9\-_.\/~\[\]]$/.test(decoded)) {
+      return decoded;
+    }
+    return match;
+  });
+}
+
+export function decodeAndEncodeCommitPath(input: string): string {
+  // console.log("decodeAndEncodeCommitPath: ", input);
+  // console.log("    ", decodeCommitPath(input));
+  // console.log("    ", encodeCommitPath(decodeCommitPath(input)));
+  return encodeCommitPath(decodeCommitPath(input));
 }
