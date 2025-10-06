@@ -51,6 +51,7 @@ func convertToConnection(input ConnectionInput) models.Connection {
 		Description:    input.Description,
 		ClientID:       input.ClientID,
 		ClientSecret:   input.ClientSecret,
+		URL:            input.URL,
 		Deactivated:    input.Deactivated,
 	}
 	return connection
