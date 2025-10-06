@@ -20,6 +20,7 @@ import (
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/github"
 	"golang.org/x/oauth2/gitlab"
+	"gorm.io/gorm"
 )
 
 var baseURL = os.Getenv("BACKEND_URL")
@@ -96,6 +97,38 @@ func GenerateJWT(userID uint, tokens map[string]string) (string, error) {
 	return tokenString, nil
 }
 
+func findConnectionsForUser(db *gorm.DB, userID uint) []models.ConnectionExtended {
+	var connections []models.ConnectionExtended
+
+	err := db.Table("user_connections").
+		Select(`connections.id,
+                connections.connection_name,
+                connections.type,
+                connections.url,
+                connections.client_id,
+                connections.client_secret,
+                connections.created_at,
+                connections.updated_at,
+                connections.deleted_at,
+                connections.description,
+                connections.deactivated,
+                user_connections.access_token,
+				user_connections.access_name`).
+		Joins("JOIN connections ON connections.id = user_connections.connection_id").
+		Where("user_connections.user_id = ?", userID).
+		Scan(&connections).Error
+
+	if err != nil {
+		connections = []models.ConnectionExtended{}
+	}
+	log.Printf("UserConnections=")
+	for i, conn := range connections {
+		log.Printf("Connection #%d:", i)
+		log.Printf("%+v", conn)
+	}
+	return connections
+}
+
 func getOAuth2Config(clientID, clientSecret string, serviceType OAuthProvider, ghesURL *string) (*oauth2.Config, error) {
 	// Check the base URL
 	if baseURL == "" {
@@ -159,24 +192,7 @@ func RestoreLogin(facade *cachable.CacheFacade, session models.Session) {
 		return
 	}
 
-	var userConnections []models.ConnectionExtended
-
-	err := db.DB.Table("user_connections").
-		Select(`connections.id as connection_id,
-				connections.connection_name as name,
-				connections.type,
-				connections.url,
-				connections.description,
-				connections.deactivated,
-				user_connections.access_token`).
-		Joins("JOIN connections ON connections.id = user_connections.connection_id").
-		Where("user_connections.user_id = ?", user.ID).
-		Scan(&userConnections).Error
-
-	if err != nil {
-		userConnections = []models.ConnectionExtended{}
-	}
-	log.Printf("userConnections = %v", userConnections)
+	userConnections := findConnectionsForUser(db.DB, user.ID)
 
 	oauthConfigMutex.Lock()
 	sessionID := session.ID
@@ -248,24 +264,7 @@ func Login(c *gin.Context) {
 		return
 	}
 
-	var userConnections []models.ConnectionExtended
-
-	err := db.DB.Table("user_connections").
-		Select(`connections.id as connection_id,
-				connections.connection_name as name,
-				connections.type,
-				connections.url,
-				connections.description,
-				connections.deactivated,
-				user_connections.access_token`).
-		Joins("JOIN connections ON connections.id = user_connections.connection_id").
-		Where("user_connections.user_id = ?", user.ID).
-		Scan(&userConnections).Error
-
-	if err != nil {
-		userConnections = []models.ConnectionExtended{}
-	}
-	log.Printf("userConnections = %v", userConnections)
+	userConnections := findConnectionsForUser(db.DB, user.ID)
 
 	oauthConfigMutex.Lock()
 	sessionID := uuid.New().String()
@@ -371,24 +370,8 @@ func UpdateConnectionsInSession(c *gin.Context) {
 		oauthConfigMutex.Unlock()
 		return
 	}
-	var userConnections []models.ConnectionExtended
 
-	err = db.DB.Table("user_connections").
-		Select(`connections.id as connection_id,
-				connections.connection_name as name,
-				connections.type,
-				connections.url,
-				connections.description,
-				connections.deactivated,
-				user_connections.access_token`).
-		Joins("JOIN connections ON connections.id = user_connections.connection_id").
-		Where("user_connections.user_id = ?", user.ID).
-		Scan(&userConnections).Error
-
-	if err != nil {
-		userConnections = []models.ConnectionExtended{}
-	}
-	log.Printf("userConnections = %v", userConnections)
+	userConnections := findConnectionsForUser(db.DB, user.ID)
 
 	for _, connection := range userConnections {
 		config, err := getOAuth2Config(connection.ClientID, connection.ClientSecret, OAuthProvider(connection.Type), connection.URL)
